@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224f';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224f';
-import { I } from './i18n.js?v=20261224f';
+import * as fb from './fb.js?v=20261224g';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224g';
+import { I } from './i18n.js?v=20261224g';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -307,6 +307,7 @@ function startReg() {
   reg = S.cand.form ? JSON.parse(JSON.stringify(S.cand.form)) : { traits: [], langs: [], imp: [] };
   reg.g = S.cand.g;
   if (reg.country && reg.cPick == null) { const i = optIdx('countryO', reg.country); if (i >= 0 && i < 5) reg.cPick = i; else { reg.cPick = 5; reg.countryOther = reg.country; } }
+  if (reg.nation && reg.nPick == null) { const i = optIdx('nationO', reg.nation); if (i >= 0 && i < 8) reg.nPick = i; else { reg.nPick = 8; reg.nationOther = reg.nation; } }
   regStep = 1; go('reg');
 }
 const sv = k => esc(reg[k] || '');
@@ -346,9 +347,11 @@ function regV() {
     ${reg.cPick === 5 ? inp('countryOther', T('countryOther'), 'text', '', true, 60) : ''}
     ${reg.cPick === 0 ? C('region', 'regionO', false, 'region', true) : ''}
     ${reg.cPick === 1 ? `<label>${T('state')}${star}</label><select onchange="A.reg('region',this.value)"><option value="">${T('choose')}</option>${US_STATES.map(x => `<option ${reg.region === x ? 'selected' : ''}>${x}</option>`).join('')}</select>` : ''}
-    <div class="grid2">${inp('city', reg.cPick === 0 ? T('cityKG') : T('city'), 'text', '', true, 60)}${inp('contact', T('phone'), 'tel', '+', true, 30)}</div>
+    ${inp('city', reg.cPick === 0 ? T('cityKG') : T('city'), 'text', '', true, 60)}
+    <label>${T('nation')}${star}</label><div class="chips">${T('nationO').map((o, i) => `<button type="button" class="chip ${reg.nPick === i ? 'on' : ''}" onclick="A.nat(${i})">${esc(o)}</button>`).join('')}</div>
+    ${reg.nPick === 8 ? inp('nationOther', T('nationOther'), 'text', '', true, 60) : ''}
     ${C('move', 'moveO', false, 'move', true)}
-    ${inp('nation', T('nation'), 'text', '', true, 60)}
+    ${inp('contact', T('phone'), 'tel', '+', true, 30)}
     ${C('langs', 'langsO', true, 'langs', true)}
     ${C('interNat', 'interNatO', false, 'interNat', true)}`;
   }
@@ -434,6 +437,7 @@ function nextStep() {
     r.country = r.cPick === 5 ? (r.countryOther || '').trim() : (r.cPick != null ? T('countryO')[r.cPick] : '');
     if (r.cPick !== 0 && r.cPick !== 1) r.region = '';
     r.age = r.birth ? String(ageFrom(r.birth)) : '';
+    r.nation = r.nPick === 8 ? (r.nationOther || '').trim() : (r.nPick != null ? T('nationO')[r.nPick] : '');
     if (!r.birth || !r.country || !r.city || !r.contact || !r.nation || ((r.cPick === 0 || r.cPick === 1) && !r.region) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
     if (+r.age < 18) return toast(T('age18'));
   }
@@ -613,7 +617,8 @@ function scorePair(m, f) {
     if (common.length >= 2 && (impLang(a) || impLang(b))) sc += 2;
   } else warn.push('Не указаны языки');
   // Национальность
-  const na = low(a.nation), nb = low(b.nation);
+  const nIdx = v => { const i = optIdx('nationO', v); return i >= 0 && i < 8 ? 'n' + i : low(v); };
+  const na = nIdx(a.nation), nb = nIdx(b.nation);
   if (na && nb && na !== nb) {
     const ia = optIdx('interNatO', a.interNat), ib = optIdx('interNatO', b.interNat);
     if (ia === 1 || ib === 1) return null;
