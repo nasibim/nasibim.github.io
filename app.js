@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224j';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224j';
-import { I } from './i18n.js?v=20261224j';
+import * as fb from './fb.js?v=20261224k';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224k';
+import { I } from './i18n.js?v=20261224k';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -345,12 +345,9 @@ function regV() {
     body = `${birthV()}
     ${inp('height', T('height'), 'number', '170', false, 3)}
     <label>${T('bCountry')}${star}</label><div class="chips">${cs.map((o, i) => `<button type="button" class="chip ${reg.bcPick === i ? 'on' : ''}" onclick="A.bCountry(${i})">${esc(o)}</button>`).join('')}</div>
-    ${reg.bcPick === 5 ? inp('bCountryOther', T('countryOther'), 'text', '', true, 60) : ''}
+    ${reg.bcPick === 5 ? inp('bCountryOther', T('countryOther'), 'text', '', true, 60) : regionSel('bRegion', reg.bcPick)}
     <label>${T('liveCountry')}${star}</label><div class="chips">${cs.map((o, i) => `<button type="button" class="chip ${reg.cPick === i ? 'on' : ''}" onclick="A.country(${i})">${esc(o)}</button>`).join('')}</div>
-    ${reg.cPick === 5 ? inp('countryOther', T('countryOther'), 'text', '', true, 60) : ''}
-    ${reg.cPick === 0 ? C('region', 'regionO', false, 'region', true) : ''}
-    ${reg.cPick === 1 ? `<label>${T('state')}${star}</label><select onchange="A.reg('region',this.value)"><option value="">${T('choose')}</option>${US_STATES.map(x => `<option ${reg.region === x ? 'selected' : ''}>${x}</option>`).join('')}</select>` : ''}
-    ${reg.cPick === 0 || reg.cPick === 1 ? '' : inp('city', T('city'), 'text', '', true, 60)}
+    ${reg.cPick === 5 ? inp('countryOther', T('countryOther'), 'text', '', true, 60) + inp('city', T('city'), 'text', '', true, 60) : regionSel('region', reg.cPick)}
     <label>${T('nation')}${star}</label><div class="chips">${T('nationO').map((o, i) => `<button type="button" class="chip ${reg.nPick === i ? 'on' : ''}" onclick="A.nat(${i})">${esc(o)}</button>`).join('')}</div>
     ${reg.nPick === 8 ? inp('nationOther', T('nationOther'), 'text', '', true, 60) : ''}
     ${C('move', 'moveO', false, 'move', true)}
@@ -399,7 +396,17 @@ function optIdx(key, val) {
   for (const l of ['ru', 'tr', 'ky']) { const a = (I[l] || {})[key]; if (Array.isArray(a)) { const i = a.indexOf(val); if (i >= 0) return i; } }
   return -1;
 }
+const KZ_REG = ['Астана','Алматы','Шымкент','Абайская область','Акмолинская область','Актюбинская область','Алматинская область','Атырауская область','Восточно-Казахстанская область','Жамбылская область','Жетысуская область','Западно-Казахстанская область','Карагандинская область','Костанайская область','Кызылординская область','Мангистауская область','Павлодарская область','Северо-Казахстанская область','Туркестанская область','Улытауская область'];
+const TR_REG = ['Adana','Adıyaman','Afyonkarahisar','Ağrı','Aksaray','Amasya','Ankara','Antalya','Ardahan','Artvin','Aydın','Balıkesir','Bartın','Batman','Bayburt','Bilecik','Bingöl','Bitlis','Bolu','Burdur','Bursa','Çanakkale','Çankırı','Çorum','Denizli','Diyarbakır','Düzce','Edirne','Elazığ','Erzincan','Erzurum','Eskişehir','Gaziantep','Giresun','Gümüşhane','Hakkari','Hatay','Iğdır','Isparta','İstanbul','İzmir','Kahramanmaraş','Karabük','Karaman','Kars','Kastamonu','Kayseri','Kilis','Kırıkkale','Kırklareli','Kırşehir','Kocaeli','Konya','Kütahya','Malatya','Manisa','Mardin','Mersin','Muğla','Muş','Nevşehir','Niğde','Ordu','Osmaniye','Rize','Sakarya','Samsun','Şanlıurfa','Siirt','Sinop','Şırnak','Sivas','Tekirdağ','Tokat','Trabzon','Tunceli','Uşak','Van','Yalova','Yozgat','Zonguldak'];
+const RU_REG = ['Москва','Санкт-Петербург','Московская область','Ленинградская область','Республика Татарстан','Республика Башкортостан','Республика Дагестан','Чеченская Республика','Республика Ингушетия','Кабардино-Балкарская Республика','Карачаево-Черкесская Республика','Республика Северная Осетия','Республика Адыгея','Краснодарский край','Ставропольский край','Ростовская область','Волгоградская область','Астраханская область','Самарская область','Саратовская область','Пензенская область','Ульяновская область','Оренбургская область','Нижегородская область','Республика Мордовия','Чувашская Республика','Республика Марий Эл','Удмуртская Республика','Кировская область','Пермский край','Свердловская область','Челябинская область','Тюменская область','Ханты-Мансийский АО','Ямало-Ненецкий АО','Курганская область','Омская область','Новосибирская область','Томская область','Кемеровская область','Алтайский край','Республика Алтай','Красноярский край','Иркутская область','Республика Бурятия','Республика Тыва','Республика Хакасия','Забайкальский край','Республика Саха (Якутия)','Амурская область','Хабаровский край','Приморский край','Сахалинская область','Камчатский край','Магаданская область','Чукотский АО','Еврейская АО','Калининградская область','Псковская область','Новгородская область','Тверская область','Смоленская область','Брянская область','Калужская область','Тульская область','Рязанская область','Владимирская область','Ивановская область','Ярославская область','Костромская область','Вологодская область','Архангельская область','Мурманская область','Республика Карелия','Республика Коми','Ненецкий АО','Орловская область','Курская область','Белгородская область','Воронежская область','Липецкая область','Тамбовская область','Республика Калмыкия','Республика Крым','Севастополь'];
 const US_STATES = ['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','District of Columbia','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming'];
+// Список областей/штатов для страны (0 КГ, 1 США, 2 КЗ, 3 Турция, 4 Россия)
+const regList = i => i === 0 ? T('regionO') : i === 1 ? US_STATES : i === 2 ? KZ_REG : i === 3 ? TR_REG : i === 4 ? RU_REG : null;
+const regLabel = i => i === 1 ? T('state') : i === 3 ? T('province') : T('region');
+function regionSel(field, ci) {
+  const list = regList(ci); if (!list) return '';
+  return `<label>${regLabel(ci)} <span style="color:var(--red)">*</span></label><select onchange="A.reg('${field}',this.value)"><option value="">${T('choose')}</option>${list.map(x => `<option ${reg[field] === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+}
 function pickCountry(i) { const n = reg.cPick === i ? null : i; if (n !== reg.cPick) reg.region = ''; reg.cPick = n; render(); }
 function ta(k, label, req = false, max = 800) {
   return `<label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea>`;
@@ -439,14 +446,15 @@ function nextStep() {
   const r = reg, s = regStep;
   if (s === 1) {
     r.country = r.cPick === 5 ? (r.countryOther || '').trim() : (r.cPick != null ? T('countryO')[r.cPick] : '');
-    if (r.cPick !== 0 && r.cPick !== 1) r.region = ''; else r.city = r.region || '';
+    if (r.cPick === 5 || r.cPick == null) r.region = ''; else r.city = r.region || '';
+    if (r.bcPick === 5 || r.bcPick == null) r.bRegion = '';
     r.age = r.birth ? String(ageFrom(r.birth)) : '';
     r.bCountry = r.bcPick === 5 ? (r.bCountryOther || '').trim() : (r.bcPick != null ? T('countryO')[r.bcPick] : '');
     r.nation = r.nPick === 8 ? (r.nationOther || '').trim() : (r.nPick != null ? T('nationO')[r.nPick] : '');
     const otherLang = (r.langs || []).some(x => optIdx('langsO', x) === 8);
     if (otherLang && !(r.langsOther || '').trim()) return toast(T('req'));
     if (!otherLang) r.langsOther = '';
-    if (!r.birth || !r.bCountry || !r.country || !r.city || !r.contact || !r.nation || ((r.cPick === 0 || r.cPick === 1) && !r.region) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
+    if (!r.birth || !r.bCountry || !r.country || !r.city || !r.contact || !r.nation || (r.cPick != null && r.cPick < 5 && !r.region) || (r.bcPick != null && r.bcPick < 5 && !r.bRegion) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
     if (+r.age < 18) return toast(T('age18'));
   }
   if (s === 2) {
@@ -464,7 +472,7 @@ async function submitReg() {
   if (!r.ref || (r.ref === 'other' && (!r.refName || !r.refPhone))) return toast(T('req'));
   const j = a => (a || []).join(', ');
   const ans = [
-    ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', r.bCountry], [r.cPick === 1 ? 'Штат' : 'Область', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
+    ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', [r.bRegion, r.bCountry].filter(Boolean).join(', ')], ['Где живёт (регион)', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
     ['Университет', [r.uni, r.uniMajor, r.uniYear, r.uniSt].filter(Boolean).join(', ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== 8)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo], ['Братьев и сестёр', r.siblings], ['О семье', r.familyInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community],
