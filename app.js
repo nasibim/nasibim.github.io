@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224k';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224k';
-import { I } from './i18n.js?v=20261224k';
+import * as fb from './fb.js?v=20261224l';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224l';
+import { I } from './i18n.js?v=20261224l';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -344,15 +344,15 @@ function regV() {
     const cs = T('countryO'), star = ' <span style="color:var(--red)">*</span>';
     body = `${birthV()}
     ${inp('height', T('height'), 'number', '170', false, 3)}
-    <label>${T('bCountry')}${star}</label><div class="chips">${cs.map((o, i) => `<button type="button" class="chip ${reg.bcPick === i ? 'on' : ''}" onclick="A.bCountry(${i})">${esc(o)}</button>`).join('')}</div>
+    <label>${T('bCountry')}${star}</label>${idxSel(cs, reg.bcPick, 'A.bCountry')}
     ${reg.bcPick === 5 ? inp('bCountryOther', T('countryOther'), 'text', '', true, 60) : regionSel('bRegion', reg.bcPick)}
-    <label>${T('liveCountry')}${star}</label><div class="chips">${cs.map((o, i) => `<button type="button" class="chip ${reg.cPick === i ? 'on' : ''}" onclick="A.country(${i})">${esc(o)}</button>`).join('')}</div>
+    <label>${T('liveCountry')}${star}</label>${idxSel(cs, reg.cPick, 'A.country')}
     ${reg.cPick === 5 ? inp('countryOther', T('countryOther'), 'text', '', true, 60) + inp('city', T('city'), 'text', '', true, 60) : regionSel('region', reg.cPick)}
-    <label>${T('nation')}${star}</label><div class="chips">${T('nationO').map((o, i) => `<button type="button" class="chip ${reg.nPick === i ? 'on' : ''}" onclick="A.nat(${i})">${esc(o)}</button>`).join('')}</div>
+    <label>${T('nation')}${star}</label>${idxSel(T('nationO'), reg.nPick, 'A.nat')}
     ${reg.nPick === 8 ? inp('nationOther', T('nationOther'), 'text', '', true, 60) : ''}
     ${C('move', 'moveO', false, 'move', true)}
     ${inp('contact', T('phone'), 'tel', '+', true, 30)}
-    ${C('langs', 'langsO', true, 'langs', true)}
+    <label>${T('langs')}${star}</label>${langSel()}
     ${(reg.langs || []).some(x => optIdx('langsO', x) === 8) ? inp('langsOther', T('langsOther'), 'text', '', true, 120) : ''}
     ${C('interNat', 'interNatO', false, 'interNat', true)}`;
   }
@@ -407,7 +407,20 @@ function regionSel(field, ci) {
   const list = regList(ci); if (!list) return '';
   return `<label>${regLabel(ci)} <span style="color:var(--red)">*</span></label><select onchange="A.reg('${field}',this.value)"><option value="">${T('choose')}</option>${list.map(x => `<option ${reg[field] === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
 }
-function pickCountry(i) { const n = reg.cPick === i ? null : i; if (n !== reg.cPick) reg.region = ''; reg.cPick = n; render(); }
+// Выпадающий список по номеру варианта
+function idxSel(opts, cur, fn) {
+  return `<select onchange="${fn}(this.value === '' ? null : +this.value)"><option value="">${T('choose')}</option>${opts.map((o, i) => `<option value="${i}" ${cur === i ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+}
+// Список с галочками для нескольких языков: выглядит как обычный выпадающий список
+let langsOpen = false;
+function langSel() {
+  const opts = T('langsO'), chosen = (reg.langs || []);
+  const label = chosen.length ? chosen.map(esc).join(', ') : `<span class="muted">${T('choose')}</span>`;
+  return `<details class="msel" ${langsOpen ? 'open' : ''} ontoggle="A.langsOpen(this.open)"><summary>${label}</summary>
+    <div class="msel-list">${opts.map((o, i) => `<label class="msel-item"><input type="checkbox" ${chosen.includes(o) ? 'checked' : ''} onchange="A.lang(${i})"> ${esc(o)}</label>`).join('')}</div></details>`;
+}
+function toggleLang(i) { const o = T('langsO')[i]; reg.langs = reg.langs || []; reg.langs = reg.langs.includes(o) ? reg.langs.filter(x => x !== o) : [...reg.langs, o]; langsOpen = true; render(); }
+function pickCountry(i) { const n = i; if (n !== reg.cPick) reg.region = ''; reg.cPick = n; render(); }
 function ta(k, label, req = false, max = 800) {
   return `<label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea>`;
 }
@@ -993,7 +1006,7 @@ window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
-  bSet, bDay, country: pickCountry, nat: i => { reg.nPick = reg.nPick === i ? null : i; render(); }, bCountry: i => { reg.bcPick = reg.bcPick === i ? null : i; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
+  bSet, bDay, country: pickCountry, nat: i => { reg.nPick = i; render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: i => { if (i !== reg.bcPick) reg.bRegion = ''; reg.bcPick = i; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
