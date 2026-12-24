@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224q';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224q';
-import { I } from './i18n.js?v=20261224q';
+import * as fb from './fb.js?v=20261224r';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224r';
+import { I } from './i18n.js?v=20261224r';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -139,6 +139,13 @@ function homeV() {
     <p class="s-label">${T('procL')}</p>
     <h2>${T('howH')}</h2>
     <div class="step-cards">${[1, 2, 3, 4].map(i => `<div class="step-card"><span>0${i}</span><p>${T('how' + i)}</p></div>`).join('')}</div>
+  </section>
+  <section class="hsec" id="about">
+    <div class="about about-home">
+      <div class="orn"><span></span>✦<span></span></div>
+      <h2 class="sec-h">${T('aboutH')}</h2>
+      ${T('aboutP').map(p => `<p>${p}</p>`).join('')}
+    </div>
   </section>
   <section class="hsec">
     <h2 class="sec-h">${T('safeH')}</h2>
