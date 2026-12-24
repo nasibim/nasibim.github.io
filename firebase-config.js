@@ -9,4 +9,4 @@ export const firebaseConfig = {
 };
 
 // Почта для вопросов (показывается внизу каждой страницы)
-export const CONTACT_EMAIL = "nasibim@gmail.com";
+export const CONTACT_EMAIL = "nasiibim@gmail.com";
