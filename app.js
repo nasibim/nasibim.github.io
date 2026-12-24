@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224c';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224c';
-import { I } from './i18n.js?v=20261224c';
+import * as fb from './fb.js?v=20261224d';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224d';
+import { I } from './i18n.js?v=20261224d';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -358,13 +358,20 @@ function regV() {
     ${C('workSt', 'work', false, 'workSt', true)}
     <div class="grid2">${inp('workPlace', T('workPlace'), 'text', '', false, 100)}${inp('job', T('jobT'), 'text', '', false, 80)}</div>`;
   if (s === 3) body = `${C('marital', reg.g === 'f' ? 'maritalF' : 'maritalM', false, 'marital', true)}${C('kids', 'yesno', false, 'kids')}
-    ${C('prayer', 'prayerO', false, 'prayer', true)}${C('quran', 'quranO', false, 'quran')}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab') : ''}${C('sohbet', 'sohbetO', false, 'sohbet')}`;
+    ${optIdx('yesno', reg.kids) === 1 ? ta('kidsInfo', T('kidsInfo')) : ''}
+    ${inp('siblings', T('siblings'), 'number', '', false, 2)}${ta('familyInfo', T('familyInfo'))}
+    ${C('prayer', 'prayerO', false, 'prayer', true)}${C('quran', 'quranO', false, 'quran')}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab') : ''}${C('sohbet', 'sohbetO', false, 'sohbet')}
+    ${ta('faithDaily', T('faithDaily'))}${ta('faithValues', T('faithValues'))}${inp('community', T('community') + ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`, 'text', '', false, 120)}`;
   if (s === 4) body = `${C('traits', 'traitsO', true, 'traits')}
-    <label>${T('aboutT')}</label><textarea maxlength="1500" placeholder="${T('aboutPh')}" oninput="A.reg('about',this.value)">${sv('about')}</textarea>`;
+    <label>${T('aboutT')}</label><textarea maxlength="1500" placeholder="${T('aboutPh')}" oninput="A.reg('about',this.value)">${sv('about')}</textarea>
+    ${inp('hobbies', T('hobbies'), 'text', '', false, 200)}
+    ${C('smoke', 'smokeO', false, 'smoke', true)}
+    ${ta('health', T('health'))}${ta('extra', T('extra'))}`;
   if (s === 5) body = `<label>${T('pAge')}</label>
     <div class="row" style="flex-wrap:nowrap"><input type="number" placeholder="${T('from')}" value="${sv('pAgeMin')}" oninput="A.reg('pAgeMin',this.value)"><input type="number" placeholder="${T('to')}" value="${sv('pAgeMax')}" oninput="A.reg('pAgeMax',this.value)"></div>
-    ${C('loc', 'locO', false, 'loc')}${C('pEdu', 'pEduO', false, 'pEdu')}${C('imp', 'impO', true, 'imp')}${C('when', 'whenO', false, 'when')}
-    <label>${T('wantT')}</label><textarea maxlength="1500" placeholder="${T('wantPh')}" oninput="A.reg('want',this.value)">${sv('want')}</textarea>`;
+    ${C('loc', 'locO', false, 'loc')}${C('pEdu', 'pEduO', false, 'pEdu')}${C('pPrev', 'pPrevO', false, 'pPrev', true)}${C('imp', 'impO', true, 'imp')}${C('when', 'whenO', false, 'when')}
+    <label>${T('wantT')}</label><textarea maxlength="1500" placeholder="${T('wantPh')}" oninput="A.reg('want',this.value)">${sv('want')}</textarea>
+    ${ta('pNo', T('pNo'))}${ta('pBehav', T('pBehav'))}${ta('familyExp', T('familyExp'))}`;
   if (s === 6) {
     const refs = S.refs[reg.g] || [];
     body = `<label>${T('ref')} <span style="color:var(--red)">*</span></label><p class="mini muted" style="margin:0 0 6px">${T('refHint')}</p>
@@ -386,6 +393,9 @@ function optIdx(key, val) {
 }
 const US_STATES = ['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','District of Columbia','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming'];
 function pickCountry(i) { const n = reg.cPick === i ? null : i; if (n !== reg.cPick) reg.region = ''; reg.cPick = n; render(); }
+function ta(k, label, req = false, max = 800) {
+  return `<label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea>`;
+}
 function setReg(k, v, rerender) { reg[k] = v; if (rerender) render(); }
 function prevStep() { if (regStep === 1) go('cab'); else { regStep--; render(); window.scrollTo(0, 0); } }
 function nextStep() {
@@ -402,6 +412,8 @@ function nextStep() {
     if (!studied) { r.uni = ''; r.uniMajor = ''; r.uniYear = ''; }
   }
   if (s === 3 && (!r.marital || !r.prayer)) return toast(T('req'));
+  if (s === 4 && !r.smoke) return toast(T('req'));
+  if (s === 5 && !r.pPrev) return toast(T('req'));
   regStep++; render(); window.scrollTo(0, 0);
 }
 async function submitReg() {
@@ -411,7 +423,10 @@ async function submitReg() {
   const ans = [
     [r.cPick === 1 ? 'Штат' : 'Область', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
     ['Университет', [r.uni, r.uniMajor, r.uniYear, r.uniSt].filter(Boolean).join(', ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', j(r.langs)],
-    ['Другая национальность', r.interNat], ['Дети', r.kids],
+    ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo], ['Братьев и сестёр', r.siblings], ['О семье', r.familyInfo],
+    ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community],
+    ['Хобби', r.hobbies], ['Курит / алкоголь', r.smoke], ['Здоровье', r.health], ['Дополнительно', r.extra],
+    ['Был(а) в браке / с детьми — рассмотрит?', r.pPrev], ['Неприемлемо', r.pNo], ['Поведение', r.pBehav], ['Ожидания от семьи', r.familyExp],
     ['Возраст супруга(и)', (r.pAgeMin || r.pAgeMax) ? `${r.pAgeMin || '?'}–${r.pAgeMax || '?'}` : ''], ['Где жить', r.loc], ['Образование супруга(и)', r.pEdu],
     ['Важно', j(r.imp)], ['Когда никах', r.when], ['Язык анкеты', LANG.toUpperCase()]
   ].filter(x => x[1]).map(([k, v]) => ({ k, v: String(v) }));
@@ -611,6 +626,14 @@ function scorePair(m, f) {
   const wa = optIdx('whenO', a.when), wb = optIdx('whenO', b.when);
   if (wa >= 0 && wb >= 0) { const d = Math.abs(wa - wb); sc += d === 0 ? 10 : d === 1 ? 5 : 0; if (d === 0) why.push('Одинаковые планы по срокам никаха'); if (d === 2) warn.push('Разные сроки никаха'); }
   else sc += 5;
+  // Курение / алкоголь
+  const sa = optIdx('smokeO', a.smoke), sb = optIdx('smokeO', b.smoke);
+  if (sa >= 0 && sb >= 0 && sa !== sb && (sa === 0 || sb === 0)) { sc -= 10; warn.push('Один не курит и не пьёт, другой — да или иногда'); }
+  else if (sa === 0 && sb === 0) why.push('Оба не курят и не пьют');
+  // Был в браке / есть дети — готов ли другой
+  const prevOf = (c, f2) => { const mi = Math.max(optIdx('maritalM', f2.marital), optIdx('maritalF', f2.marital)); return mi > 0 || optIdx('yesno', f2.kids) === 1; };
+  if ((prevOf(m, a) && optIdx('pPrevO', b.pPrev) === 1) || (prevOf(f, b) && optIdx('pPrevO', a.pPrev) === 1)) return null;
+  if ((prevOf(m, a) && optIdx('pPrevO', b.pPrev) === 2) || (prevOf(f, b) && optIdx('pPrevO', a.pPrev) === 2)) warn.push('Был(а) в браке или есть дети — другой ответил «возможно»');
   // Семейное положение
   const ma = optIdx('maritalM', a.marital) >= 0 ? optIdx('maritalM', a.marital) : optIdx('maritalF', a.marital);
   const mb = optIdx('maritalF', b.marital) >= 0 ? optIdx('maritalF', b.marital) : optIdx('maritalM', b.marital);
