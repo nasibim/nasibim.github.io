@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224a';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224a';
-import { I } from './i18n.js?v=20261224a';
+import * as fb from './fb.js?v=20261224b';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224b';
+import { I } from './i18n.js?v=20261224b';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -344,12 +344,19 @@ function regV() {
     <label>${T('country')}${star}</label><div class="chips">${cs.map((o, i) => `<button type="button" class="chip ${reg.cPick === i ? 'on' : ''}" onclick="A.country(${i})">${esc(o)}</button>`).join('')}</div>
     ${reg.cPick === 5 ? inp('countryOther', T('countryOther'), 'text', '', true, 60) : ''}
     ${reg.cPick === 0 ? C('region', 'regionO', false, 'region', true) : ''}
+    ${reg.cPick === 1 ? `<label>${T('state')}${star}</label><select onchange="A.reg('region',this.value)"><option value="">${T('choose')}</option>${US_STATES.map(x => `<option ${reg.region === x ? 'selected' : ''}>${x}</option>`).join('')}</select>` : ''}
     <div class="grid2">${inp('city', T('city'), 'text', '', true, 60)}${inp('contact', T('phone'), 'tel', '+', true, 30)}</div>
+    ${C('move', 'moveO', false, 'move', true)}
     ${inp('nation', T('nation'), 'text', '', true, 60)}
     ${C('langs', 'langsO', true, 'langs', true)}
     ${C('interNat', 'interNatO', false, 'interNat', true)}`;
   }
-  if (s === 2) body = `${C('eduLevel', 'edu', false, 'eduLevel', true)}${inp('school', T('school'))}${inp('job', T('job'))}${C('workSt', 'work', false, 'workSt')}`;
+  if (s === 2) body = `${C('eduLevel', 'edu', false, 'eduLevel', true)}
+    <div class="grid2">${inp('school', T('schoolT'), 'text', '', true, 100)}${inp('schoolYear', T('schoolY'), 'number', '2015', true, 4)}</div>
+    ${C('uniSt', 'uniStO', false, 'uniSt', true)}
+    ${optIdx('uniStO', reg.uniSt) === 0 || optIdx('uniStO', reg.uniSt) === 1 ? `${inp('uni', T('uniT'), 'text', '', true, 100)}<div class="grid2">${inp('uniMajor', T('uniMajor'), 'text', '', true, 80)}${inp('uniYear', T('uniYear'), 'number', '2022', true, 4)}</div>` : ''}
+    ${C('workSt', 'work', false, 'workSt', true)}
+    <div class="grid2">${inp('workPlace', T('workPlace'), 'text', '', false, 100)}${inp('job', T('jobT'), 'text', '', false, 80)}</div>`;
   if (s === 3) body = `${C('marital', reg.g === 'f' ? 'maritalF' : 'maritalM', false, 'marital', true)}${C('kids', 'yesno', false, 'kids')}
     ${C('prayer', 'prayerO', false, 'prayer', true)}${C('quran', 'quranO', false, 'quran')}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab') : ''}${C('sohbet', 'sohbetO', false, 'sohbet')}`;
   if (s === 4) body = `${C('traits', 'traitsO', true, 'traits')}
@@ -377,18 +384,23 @@ function optIdx(key, val) {
   for (const l of ['ru', 'tr', 'ky']) { const a = (I[l] || {})[key]; if (Array.isArray(a)) { const i = a.indexOf(val); if (i >= 0) return i; } }
   return -1;
 }
-function pickCountry(i) { reg.cPick = reg.cPick === i ? null : i; render(); }
+const US_STATES = ['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','District of Columbia','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming'];
+function pickCountry(i) { const n = reg.cPick === i ? null : i; if (n !== reg.cPick) reg.region = ''; reg.cPick = n; render(); }
 function setReg(k, v, rerender) { reg[k] = v; if (rerender) render(); }
 function prevStep() { if (regStep === 1) go('cab'); else { regStep--; render(); window.scrollTo(0, 0); } }
 function nextStep() {
   const r = reg, s = regStep;
   if (s === 1) {
     r.country = r.cPick === 5 ? (r.countryOther || '').trim() : (r.cPick != null ? T('countryO')[r.cPick] : '');
-    if (r.cPick !== 0) r.region = '';
-    if (!r.age || !r.country || !r.city || !r.contact || !r.nation || (r.cPick === 0 && !r.region) || !(r.langs || []).length || !r.interNat) return toast(T('req'));
+    if (r.cPick !== 0 && r.cPick !== 1) r.region = '';
+    if (!r.age || !r.country || !r.city || !r.contact || !r.nation || ((r.cPick === 0 || r.cPick === 1) && !r.region) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
     if (+r.age < 18) return toast(T('age18'));
   }
-  if (s === 2 && !r.eduLevel) return toast(T('req'));
+  if (s === 2) {
+    const u = optIdx('uniStO', r.uniSt), studied = u === 0 || u === 1;
+    if (!r.eduLevel || !r.school || !r.schoolYear || !r.uniSt || !r.workSt || (studied && (!r.uni || !r.uniMajor || !r.uniYear))) return toast(T('req'));
+    if (!studied) { r.uni = ''; r.uniMajor = ''; r.uniYear = ''; }
+  }
   if (s === 3 && (!r.marital || !r.prayer)) return toast(T('req'));
   regStep++; render(); window.scrollTo(0, 0);
 }
@@ -397,7 +409,8 @@ async function submitReg() {
   if (!r.ref || (r.ref === 'other' && (!r.refName || !r.refPhone))) return toast(T('req'));
   const j = a => (a || []).join(', ');
   const ans = [
-    ['Область', r.region], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', j(r.langs)],
+    [r.cPick === 1 ? 'Штат' : 'Область', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
+    ['Университет', [r.uni, r.uniMajor, r.uniYear, r.uniSt].filter(Boolean).join(', ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', j(r.langs)],
     ['Другая национальность', r.interNat], ['Дети', r.kids],
     ['Возраст супруга(и)', (r.pAgeMin || r.pAgeMax) ? `${r.pAgeMin || '?'}–${r.pAgeMax || '?'}` : ''], ['Где жить', r.loc], ['Образование супруга(и)', r.pEdu],
     ['Важно', j(r.imp)], ['Когда никах', r.when], ['Язык анкеты', LANG.toUpperCase()]
@@ -405,7 +418,7 @@ async function submitReg() {
   const form = JSON.parse(JSON.stringify(r)); delete form.g;
   const data = {
     form, ans, age: +r.age, country: r.country, city: r.city, contact: r.contact,
-    edu: [r.eduLevel, r.school].filter(Boolean).join(' · '), work: [r.job, r.workSt].filter(Boolean).join(' · '),
+    edu: [r.eduLevel, r.uni ? [r.uni, r.uniMajor].filter(Boolean).join(', ') : r.school].filter(Boolean).join(' · '), work: [r.job, r.workPlace, r.workSt].filter(Boolean).join(' · '),
     marital: r.marital, practice: [r.prayer, r.quran, r.hijab, r.sohbet].filter(Boolean).join(', '),
     about: [j(r.traits), r.about].filter(Boolean).join('. '), want: r.want || '',
     ref: r.ref, refName: r.ref === 'other' ? (r.refName || '') : '', refPhone: r.ref === 'other' ? (r.refPhone || '') : '',
@@ -576,6 +589,11 @@ function scorePair(m, f) {
   const l1 = locFit(a), l2 = locFit(b); sc += l1 + l2;
   if (sameCity) why.push('Один город: ' + (m.city || '')); else if (sameCountry) why.push('Одна страна: ' + (m.country || ''));
   if (l1 === 0 || l2 === 0) warn.push('Кто-то хочет супруга из своего города/страны');
+  const mv1 = optIdx('moveO', a.move), mv2 = optIdx('moveO', b.move);
+  if (!sameCity) {
+    if (mv1 === 1 && mv2 === 1) { sc -= 15; warn.push('Живут в разных местах, и оба не хотят переезжать'); }
+    else if (mv1 === 0 || mv2 === 0) why.push((mv1 === 0 && mv2 === 0 ? 'Оба' : (mv1 === 0 ? 'Брат' : 'Сестра')) + ' готов(а) к переезду');
+  }
   // Религиозная практика
   const pa = optIdx('prayerO', a.prayer), pb = optIdx('prayerO', b.prayer);
   if (pa >= 0 && pb >= 0) { const d = Math.abs(pa - pb); sc += d === 0 ? 15 : d === 1 ? 8 : 0; if (d === 0) why.push('Одинаково читают намаз'); if (d === 2) warn.push('Разный уровень практики (намаз)'); }
