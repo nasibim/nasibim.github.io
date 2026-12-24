@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224p';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224p';
-import { I } from './i18n.js?v=20261224p';
+import * as fb from './fb.js?v=20261224q';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224q';
+import { I } from './i18n.js?v=20261224q';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -390,7 +390,9 @@ function regV() {
     body = `<label>${T('ref')} <span style="color:var(--red)">*</span></label><p class="mini muted" style="margin:0 0 6px">${T('refHint')}</p>
     <div class="chips">${refs.map(r => `<button type="button" class="chip ${reg.ref === r.id ? 'on' : ''}" onclick="A.reg('ref','${r.id}',1)">${esc(r.name)}</button>`).join('')}
       <button type="button" class="chip ${reg.ref === 'other' ? 'on' : ''}" onclick="A.reg('ref','other',1)">${T('refOther')}</button></div>
-    ${reg.ref === 'other' ? `<div class="grid2">${inp('refName', T('refName'), 'text', '', true, 80)}${inp('refPhone', T('refPhone'), 'tel', '+', true, 30)}</div>` : ''}`;
+    ${reg.ref === 'other' ? `<div class="grid2">${inp('refName', T('refName'), 'text', '', true, 80)}${inp('refPhone', T('refPhone'), 'tel', '+', true, 30)}</div>` : ''}
+    <div class="agree"><h4>${T('agreeH')}</h4>${T('agreeP').map(p => `<p>${p}</p>`).join('')}
+      <label class="agree-c"><input type="checkbox" ${reg.agree ? 'checked' : ''} onchange="A.reg('agree',this.checked)"> ${T('agreeC')}</label></div>`;
   }
   return `<div class="card wiz">${head}${body}
     <div class="row" style="margin-top:18px;justify-content:space-between">
@@ -506,9 +508,11 @@ function nextStep() {
 async function submitReg() {
   const r = reg, c = S.cand;
   if (!r.ref || (r.ref === 'other' && (!r.refName || !r.refPhone))) return toast(T('req'));
+  if (!r.agree) return toast(T('agreeReq'));
+  r.agreedAt = new Date().toISOString();
   const j = a => (a || []).join(', ');
   const ans = [
-    ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', [r.bRegion, r.bCountry].filter(Boolean).join(', ')], ['Где живёт (регион)', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
+    ['Согласие с условиями', r.agreedAt ? 'Да, ' + r.agreedAt.slice(0, 10).split('-').reverse().join('.') : ''], ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', [r.bRegion, r.bCountry].filter(Boolean).join(', ')], ['Где живёт (регион)', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
     ['Университет', [r.uni, r.uniMajor, r.uniYear, r.uniSt].filter(Boolean).join(', ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== 8)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo], ['Братьев и сестёр', r.siblings], ['О семье', r.familyInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community],

@@ -187,3 +187,8 @@ textarea{min-height:80px;resize:vertical}
 .msel-item input{width:18px;height:18px;margin:0;accent-color:var(--brown)}
 .about p{font-size:16px;line-height:1.7;margin:0 0 14px}
 .about .ref{color:var(--brown);font-size:14px;white-space:nowrap}
+.agree{margin-top:20px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fbf6ee}
+.agree h4{margin:0 0 8px;font-size:15px;color:var(--brown)}
+.agree p{font-size:14px;line-height:1.6;margin:0 0 8px}
+.agree-c{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;font-weight:600;font-size:14px;cursor:pointer}
+.agree-c input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--brown)}
