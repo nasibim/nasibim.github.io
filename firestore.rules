@@ -1,0 +1,107 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Помощники ----------
+    function signedIn() { return request.auth != null; }
+    // Член команды = есть документ team/{uid}. Добавляет только админ в консоли Firebase.
+    function isTeam() { return signedIn() && exists(/databases/$(database)/documents/team/$(request.auth.uid)); }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // Админ = в документе team/{uid} есть admin: true. Ставится только вручную в консоли Firebase.
+    function isAdmin() { return isTeam() && get(/databases/$(database)/documents/team/$(request.auth.uid)).data.get('admin', false) == true; }
+
+    // ---------- Команда ----------
+    // Членов команды добавляет и убирает только админ (вкладка «Админ»).
+    // Сделать кого-то админом через сайт нельзя — только в консоли.
+    match /team/{uid} {
+      allow read: if isMe(uid) || isTeam();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name','email','addedBy','addedAt'])
+        && str(request.resource.data.name, 60);
+      allow delete: if isAdmin() && uid != request.auth.uid && resource.data.get('admin', false) != true;
+      allow update: if false;
+    }
+
+    // ---------- Кандидаты ----------
+    match /candidates/{uid} {
+      allow read: if isMe(uid) || isTeam();
+
+      // Регистрация: только свой документ, только статус «draft»
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['uid','g','name','surname','email','status','lang','createdAt','consentAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.status == 'draft'
+        && request.resource.data.g in ['m','f']
+        && request.resource.data.email == request.auth.token.email
+        && str(request.resource.data.name, 40) && str(request.resource.data.surname, 60);
+
+      // Кандидат правит только свою анкету. Статус меняет только команда
+      // (исключение: draft → new при первой отправке анкеты).
+      allow update: if isMe(uid)
+        && changed().hasOnly(['form','ans','age','country','city','contact','edu','work','marital','practice','about','want',
+                              'ref','refName','refPhone','lang','updatedAt','status','submittedAt'])
+        && (request.resource.data.status == resource.data.status
+            || (resource.data.status == 'draft' && request.resource.data.status == 'new'))
+        && resource.data.status != 'pause'
+        && request.resource.data.get('about', '').size() <= 2000
+        && request.resource.data.get('want', '').size() <= 2000
+        && request.resource.data.get('contact', '').size() <= 30;
+
+      allow update: if isTeam();
+      // Админ может удалить пустой аккаунт кандидата, когда переводит человека в команду
+      allow delete: if isAdmin() && resource.data.status == 'draft';
+
+      // Заметки команды о кандидате — кандидат их не видит
+      match /notes/{noteId} {
+        allow read, create: if isTeam();
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------- Пары ----------
+    match /pairs/{pairId} {
+      function isM() { return signedIn() && resource.data.m == request.auth.uid; }
+      function isF() { return signedIn() && resource.data.f == request.auth.uid; }
+
+      allow read: if isTeam() || isM() || isF();
+      allow create, delete: if isTeam();
+      allow update: if isTeam()
+        // Кандидат может только один раз ответить «да» или «нет» за себя
+        || (isM() && changed().hasOnly(['askM']) && resource.data.askM == null && request.resource.data.askM in ['yes','no'] && resource.data.stage == 'asking')
+        || (isF() && changed().hasOnly(['askF']) && resource.data.askF == null && request.resource.data.askF in ['yes','no'] && resource.data.stage == 'asking');
+    }
+
+    // Контакты пары открываются участникам только когда ОБА согласились
+    match /pairContacts/{pairId} {
+      function pair() { return get(/databases/$(database)/documents/pairs/$(pairId)).data; }
+      allow read: if isTeam()
+        || (signedIn() && (pair().m == request.auth.uid || pair().f == request.auth.uid)
+            && pair().askM == 'yes' && pair().askF == 'yes');
+      allow write: if isTeam();
+    }
+
+    // ---------- Только для команды ----------
+    match /prospects/{id} { allow read, write: if isTeam(); }
+    match /settings/referrersPrivate { allow read, write: if isTeam(); }
+
+    // ---------- Публичное (читают все, меняет команда) ----------
+    match /settings/referrers { allow read: if true; allow write: if isTeam(); }
+    match /seminars/{id}      { allow read: if true; allow write: if isTeam(); }
+    match /books/{id}         { allow read: if true; allow write: if isTeam(); }
+
+    // ---------- Запись на семинар: может любой, читает только команда ----------
+    match /seminarSignups/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['seminarId','name','contact','at'])
+        && str(request.resource.data.seminarId, 40)
+        && str(request.resource.data.name, 80) && request.resource.data.name.size() > 0
+        && str(request.resource.data.contact, 80) && request.resource.data.contact.size() > 0
+        && request.resource.data.at == request.time;
+      allow read, update, delete: if isTeam();
+    }
+
+    // Всё остальное закрыто
+    match /{document=**} { allow read, write: if false; }
+  }
+}

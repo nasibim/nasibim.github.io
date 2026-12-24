@@ -1,0 +1,795 @@
+// Nasibim — основное приложение
+import * as fb from './fb.js';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js';
+import { I } from './i18n.js';
+
+// ================= Язык =================
+let LANG = 'ru';
+try { LANG = localStorage.getItem('nasibim_lang') || ((navigator.language || '').startsWith('tr') ? 'tr' : (navigator.language || '').startsWith('ky') ? 'ky' : 'ru'); } catch (e) {}
+const T = k => (I[LANG] && I[LANG][k] !== undefined) ? I[LANG][k] : (I.ru[k] !== undefined ? I.ru[k] : k);
+
+// ================= Состояние =================
+const S = {
+  user: null, role: null, me: null, cand: undefined, myPairs: [], contacts: {},
+  cands: [], notes: {}, pairs: [], prospects: [], signups: [], team: [],
+  seminars: [], books: [], refs: { m: [], f: [] }, refsPriv: { phones: {} }, booted: false
+};
+let view = 'home', tab = 'cands', filter = 'all', openId = null, cabTab = 'app';
+let reg = {}, regStep = 1, su = {}, pairDraft = { m: '', f: '' }, semOpen = null, bookFilter = 'all', prosFilter = 'all', prosForm = false;
+let unsubs = [], noteUnsub = null, CH = {};
+
+const NSTEP = 6;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const STC = { draft: 'p-draft', new: 'p-new', check: 'p-check', ok: 'p-ok', no: 'p-no', pause: 'p-pause' };
+const ST_RU = { draft: 'Анкета не заполнена', new: 'Новая', check: 'Говорим с рекомендателем', ok: 'Одобрена', no: 'Отклонена', pause: 'На паузе (в паре)' };
+const ts = t => t && t.toDate ? t.toDate() : (t instanceof Date ? t : null);
+const fmtDate = t => { const d = ts(t); return d ? d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit' }) : ''; };
+const byNewest = (a, b) => (ts(b.createdAt) || 0) - (ts(a.createdAt) || 0);
+function toast(t, ms) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), ms || Math.max(2600, t.length * 60)); }
+async function safe(fn, msg) { try { return await fn(); } catch (e) { console.error(e); toast(msg || T('netErr')); throw e; } }
+
+// Не перерисовываем страницу, пока человек печатает
+let pendingRender = false;
+function softRender() {
+  const a = document.activeElement;
+  if (a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) && $('#app').contains(a)) { pendingRender = true; return; }
+  render();
+}
+document.addEventListener('focusout', () => { if (pendingRender) { pendingRender = false; setTimeout(render, 0); } });
+
+const LOGO = `<svg viewBox="0 0 40 44" fill="none" stroke-linecap="round" stroke-width="2"><path d="M6 41V19Q6 6 20 2Q34 6 34 19V41" stroke="#8b5e3c"/><circle cx="16" cy="27" r="7.5" stroke="#b88a3e"/><circle cx="24" cy="27" r="7.5" stroke="#8b5e3c"/></svg>`;
+const MEDAL = `<svg class="medal-bg" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#d9c19a" stroke-width="1"><rect x="45" y="45" width="110" height="110"/><rect x="45" y="45" width="110" height="110" transform="rotate(45 100 100)"/><circle cx="100" cy="100" r="92" stroke-dasharray="2 5"/><circle cx="100" cy="100" r="62" fill="#fffcf7" stroke="#e7d9c5"/></g></svg>`;
+const ICONS = {
+  lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`,
+  eye: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/></svg>`,
+  hands: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20c0-3 2.5-5 5-5s3 1 4 2c1-1 1.5-2 4-2s5 2 5 5"/></svg>`
+};
+
+// ================= Запуск =================
+function configured() { return firebaseConfig.apiKey && !/ВСТАВЬТЕ/.test(firebaseConfig.apiKey); }
+
+function boot() {
+  if (!configured()) { $('#app').innerHTML = setupNotice(); return; }
+  fb.init(firebaseConfig);
+  // Публичные данные: семинары, книги, список рекомендателей
+  fb.watchCol('seminars', d => { S.seminars = d; softRender(); });
+  fb.watchCol('books', d => { S.books = d; softRender(); });
+  fb.watchDoc('settings/referrers', d => { S.refs = { m: (d && d.m) || [], f: (d && d.f) || [] }; softRender(); });
+  fb.onAuth(onUser);
+}
+
+function stopListeners() { unsubs.forEach(u => u && u()); unsubs = []; if (noteUnsub) { noteUnsub(); noteUnsub = null; } }
+
+async function onUser(user) {
+  stopListeners();
+  Object.assign(S, { user, role: null, me: null, cand: undefined, myPairs: [], contacts: {}, cands: [], pairs: [], prospects: [], signups: [], team: [] });
+  if (!user) { S.booted = true; if (['cab', 'reg', 'team'].includes(view)) view = 'home'; render(); return; }
+  let teamDoc = null;
+  try { teamDoc = await fb.get('team/' + user.uid); } catch (e) { console.error(e); }
+  if (teamDoc) {
+    S.role = 'team'; S.me = { uid: user.uid, name: teamDoc.name || user.email, admin: teamDoc.admin === true };
+    const w = (path, key) => unsubs.push(fb.watchCol(path, d => { S[key] = d; softRender(); }, e => console.error(path, e)));
+    w('candidates', 'cands'); w('pairs', 'pairs'); w('prospects', 'prospects'); w('seminarSignups', 'signups'); w('team', 'team');
+    unsubs.push(fb.watchDoc('settings/referrersPrivate', d => { S.refsPriv = d || { phones: {} }; softRender(); }));
+    view = 'team'; tab = 'cands'; filter = 'all'; openId = null;
+  } else {
+    S.role = 'cand';
+    unsubs.push(fb.watchDoc('candidates/' + user.uid, d => { S.cand = d; softRender(); }, e => console.error(e)));
+    const pm = {}, pf = {};
+    const merge = () => { S.myPairs = [...Object.values(pm), ...Object.values(pf)].sort(byNewest); loadContacts(); softRender(); };
+    unsubs.push(fb.watchCol('pairs', d => { Object.keys(pm).forEach(k => delete pm[k]); d.forEach(p => pm[p.id] = p); merge(); }, e => console.error(e), 'm', user.uid));
+    unsubs.push(fb.watchCol('pairs', d => { Object.keys(pf).forEach(k => delete pf[k]); d.forEach(p => pf[p.id] = p); merge(); }, e => console.error(e), 'f', user.uid));
+    if (['home', 'clogin', 'login', 'signup'].includes(view)) view = 'cab';
+  }
+  S.booted = true; render();
+}
+
+async function loadContacts() {
+  for (const p of S.myPairs) {
+    if (p.askM === 'yes' && p.askF === 'yes' && !S.contacts[p.id]) {
+      try { S.contacts[p.id] = await fb.get('pairContacts/' + p.id); softRender(); } catch (e) { console.error(e); }
+    }
+  }
+}
+
+// ================= Навигация и каркас =================
+function go(v) { view = v; openId = null; if (noteUnsub) { noteUnsub(); noteUnsub = null; } render(); window.scrollTo(0, 0); }
+function setLang(l) { LANG = l; try { localStorage.setItem('nasibim_lang', l); } catch (e) {} render(); }
+async function logout() { await fb.logOut(); view = 'home'; }
+
+function render() {
+  const team = S.role === 'team', pub = !team;
+  $('#langbox').innerHTML = pub ? `<div class="lang">${['tr', 'ru', 'ky'].map(l => `<button class="${LANG === l ? 'on' : ''}" onclick="A.setLang('${l}')">${l.toUpperCase()}</button>`).join('')}</div>` : '';
+  const isCand = S.role === 'cand';
+  $('#nav').innerHTML = pub ? [
+    ['home', T('home')], ['sem', T('sem')], ['books', T('books')],
+    isCand ? ['cab', T('cab')] : ['clogin', T('clogin')], ['contact', T('contacts')], ...(isCand ? [] : [['login', T('tlogin')]])
+  ].map(([v, t]) => `<a onclick="A.go('${v}')" class="${view === v ? 'on' : ''}">${t}</a>`).join('') : '';
+  $('#authbox').innerHTML = (pub && !S.user) ? `<button class="btn small pill-out" onclick="A.go('clogin')">${T('signin')}</button>` : '';
+  $('#who').innerHTML = team ? `${esc(S.me.name)} · команда <button class="btn small ghost" onclick="A.logout()">Выйти</button>`
+    : isCand ? `<button class="btn small ghost" onclick="A.logout()">${T('logout')}</button>` : '';
+  $('#menuBtn').style.display = pub ? '' : 'none';
+  $('#nav').classList.remove('open');
+  const L = pub ? T : (k => I.ru[k]);
+  $('#foot').innerHTML = `<div>${L('contact')} <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></div>` + (pub ? `<div class="foot-links"><a onclick="A.go('terms')">${T('termsF')}</a><a onclick="A.go('terms')">${T('privF')}</a><a onclick="A.go('contact')">${T('contacts')}</a></div><div class="foot-copy">© ${new Date().getFullYear()} Nasibim. ${T('rights')}</div>` : '');
+  document.documentElement.lang = LANG;
+  document.body.dataset.view = view;
+  const views = { home: homeV, sem: semV, books: booksV, contact: contactV, terms: termsV, clogin: () => loginV('cand'), login: () => loginV('team'), signup: signupV, cab: cabV, reg: regV, team: teamV };
+  let html;
+  if (!S.booted && ['cab', 'reg', 'team'].includes(view)) html = `<p class="loading">${T('loading')}</p>`;
+  else html = (views[view] || homeV)();
+  $('#app').innerHTML = html;
+}
+
+// ================= Главная =================
+function homeV() {
+  const apply = `A.apply()`;
+  return `
+  <section class="hsec hero">
+    <p class="h-tag">${T('tag')}</p>
+    <div class="medal">${MEDAL}<div class="h-mark"><div class="h-logo">${LOGO}</div><span class="h-word">NASIBIM</span></div></div>
+    <div class="orn"><span></span>✦<span></span></div>
+    <h1>${T('h1')}</h1>
+    <p class="h-sub">${T('desc')}</p>
+    <button class="btn h-cta" onclick="${apply}">${T('apply')}</button>
+    <a class="h-more" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">${T('howBtn')} ↓</a>
+  </section>
+  <section class="hsec sec-left" id="how">
+    <p class="s-label">${T('procL')}</p>
+    <h2>${T('howH')}</h2>
+    <div class="step-cards">${[1, 2, 3, 4].map(i => `<div class="step-card"><span>0${i}</span><p>${T('how' + i)}</p></div>`).join('')}</div>
+  </section>
+  <section class="hsec">
+    <h2 class="sec-h">${T('safeH')}</h2>
+    <div class="trust">${[['eye', 1], ['lock', 2], ['hands', 3]].map(([ic, i]) => `<div class="trust-item"><div class="trust-ic">${ICONS[ic]}</div><p>${T('safe' + i)}</p></div>`).join('')}</div>
+  </section>
+  <section class="hsec" style="padding-bottom:10px">
+    <div class="cta-box">
+      <div class="orn light"><span></span>✦<span></span></div>
+      <h2>${T('readyT')}</h2>
+      <p>${T('readyP')}</p>
+      <button class="btn cta-gold" onclick="${apply}">${T('applyNow')} →</button>
+    </div>
+  </section>`;
+}
+function apply() { if (S.role === 'cand') { cabTab = 'app'; go('cab'); } else go('signup'); }
+
+function contactV() {
+  return `<div class="card center" style="max-width:520px;margin:0 auto"><button class="back" style="display:block" onclick="A.go('home')">← ${T('back')}</button>
+    <div style="font-size:34px">✉️</div><h2>${T('qT')}</h2><p class="muted">${T('qP')}</p>
+    <p style="font-size:18px;margin:14px 0"><a href="mailto:${CONTACT_EMAIL}" style="font-weight:600">${CONTACT_EMAIL}</a></p>
+    <button class="btn ghost small" onclick="A.copyText('${CONTACT_EMAIL}')">${T('copy')}</button></div>`;
+}
+function termsV() { return `<div class="card"><button class="back" onclick="A.go('home')">← ${T('back')}</button><h2>${T('termsF')} · ${T('privF')}</h2><p>${T('termsText')}</p></div>`; }
+function copyText(t) { try { navigator.clipboard.writeText(t).then(() => toast(T('copied')), () => toast(t)); } catch (e) { toast(t); } }
+
+// ================= Вход и регистрация =================
+function loginV(kind) {
+  const team = kind === 'team';
+  return `<div class="card auth"><button class="back" onclick="A.go('home')">← ${T('back')}</button>
+    <h2>${team ? T('loginT') : T('loginC')}</h2>
+    <form onsubmit="event.preventDefault();A.doLogin()">
+      <label>${T('email')}</label><input id="l_email" type="email" autocomplete="username" required>
+      <label>${T('pass')}</label><input id="l_pass" type="password" autocomplete="current-password" required>
+      <p id="l_err" class="err"></p>
+      <div class="row" style="justify-content:space-between;align-items:center"><button class="btn" type="submit" id="l_btn">${T('login')}</button>
+      <a href="#" class="mini" onclick="event.preventDefault();A.forgot()">${T('forgot')}</a></div>
+    </form>
+    ${team ? '' : `<p class="mini muted" style="margin:16px 0 0">${T('noAcc')} <a href="#" onclick="event.preventDefault();A.go('signup')" style="font-weight:600">${T('register')}</a></p>`}</div>`;
+}
+const authMsg = e => {
+  const c = (e && e.code) || '';
+  if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') || c.includes('invalid-email')) return T('loginErr');
+  if (c.includes('email-already-in-use')) return T('usedEmail');
+  if (c.includes('weak-password')) return T('weakPass');
+  if (c.includes('too-many-requests')) return T('tooMany');
+  return T('netErr');
+};
+async function doLogin() {
+  const em = $('#l_email').value.trim(), pw = $('#l_pass').value;
+  if (!em || !pw) { $('#l_err').textContent = T('req'); return; }
+  $('#l_btn').disabled = true;
+  try { await fb.signIn(em, pw); }
+  catch (e) { $('#l_err').textContent = authMsg(e); $('#l_btn').disabled = false; }
+}
+async function forgot() {
+  const em = $('#l_email').value.trim();
+  if (!em) { $('#l_err').textContent = T('enterEmail'); return; }
+  try { await fb.resetPassword(em, LANG); } catch (e) { console.error(e); }
+  toast(T('resetSent'));   // одинаковое сообщение, чтобы не раскрывать, есть ли такой email
+}
+
+function signupV() {
+  const v = k => esc(su[k] || '');
+  const lnk = k => `<a href="#" onclick="event.preventDefault();A.go('terms')" style="font-weight:600">${T(k)}</a>`;
+  return `<div class="card auth">
+    <div class="center"><div style="width:44px;height:48px;margin:0 auto">${LOGO}</div><h2 style="margin:6px 0 2px">${T('signup')}</h2>
+    <p class="muted mini" style="margin:0">${T('haveAcc')} <a href="#" onclick="event.preventDefault();A.go('clogin')" style="font-weight:600">${T('goLogin')}</a></p></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px -18px">
+    <label>${T('fullName')}</label><input value="${v('full')}" placeholder="${T('fullNamePh')}" oninput="A.su('full',this.value)" autocomplete="name" maxlength="80">
+    <label>${T('gender')}</label>
+    <div class="grid2" style="grid-template-columns:1fr 1fr"><button type="button" class="choice center ${su.g === 'm' ? 'on' : ''}" onclick="A.su('g','m',1)">${T('man')}</button>
+    <button type="button" class="choice center ${su.g === 'f' ? 'on' : ''}" onclick="A.su('g','f',1)">${T('woman')}</button></div>
+    <label>${T('email')}</label><input type="email" value="${v('email')}" placeholder="ornek@email.com" oninput="A.su('email',this.value)" autocomplete="email">
+    <label>${T('pass')}</label><input type="password" value="${v('pass')}" oninput="A.su('pass',this.value)" autocomplete="new-password">
+    <p class="mini muted" style="margin:4px 0 0">${T('passRule')}</p>
+    <label>${T('pass2')}</label><input type="password" value="${v('pass2')}" oninput="A.su('pass2',this.value)" autocomplete="new-password">
+    <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:14px"><input type="checkbox" ${su.agree ? 'checked' : ''} onchange="A.su('agree',this.checked)" style="width:auto;margin-top:4px">
+      <span>${T('consentA')}${lnk('terms')}${T('consentB')}${lnk('privacy')}${T('consentC')}</span></label>
+    <p id="su_err" class="err"></p>
+    <button class="btn" id="su_btn" style="width:100%;margin-top:4px" onclick="A.doSignup()">${T('signup')}</button></div>`;
+}
+function setSu(k, v, rerender) { su[k] = v; if (rerender) render(); }
+async function doSignup() {
+  const e = m => { $('#su_err').textContent = m; };
+  const full = (su.full || '').trim().split(/\s+/).filter(Boolean);
+  if (full.length < 2 || !su.g || !su.email || !su.pass) return e(T('req'));
+  if (!/^\S+@\S+\.\S+$/.test(su.email.trim())) return e(T('badEmail'));
+  const p = su.pass;
+  if (!(p.length >= 8 && /\p{Lu}/u.test(p) && /\p{Ll}/u.test(p) && /\d/.test(p) && /[^\p{L}\d\s]/u.test(p))) return e(T('weakPass'));
+  if (p !== su.pass2) return e(T('passMis'));
+  if (!su.agree) return e(T('needAgree'));
+  $('#su_btn').disabled = true;
+  try {
+    const user = await fb.signUp(su.email.trim(), p);
+    await fb.set('candidates/' + user.uid, {
+      uid: user.uid, g: su.g, name: full[0].slice(0, 40), surname: full.slice(1).join(' ').slice(0, 60),
+      email: user.email, status: 'draft', lang: LANG, createdAt: fb.now(), consentAt: fb.now()
+    });
+    fb.verifyEmail(user, LANG).catch(() => {});
+    su = {}; cabTab = 'app'; view = 'cab'; render(); toast(T('verifySent'));
+  } catch (err) { console.error(err); e(authMsg(err)); const b = $('#su_btn'); if (b) b.disabled = false; }
+}
+
+// ================= Кабинет кандидата =================
+function cabV() {
+  if (S.role !== 'cand') return loginV('cand');
+  const c = S.cand;
+  if (!c) return `<p class="loading">${T('loading')}</p>`;
+  const k = c.g === 'm' ? 'askM' : 'askF';
+  const n = S.myPairs.filter(p => !p.result && !p[k] && p.askM !== 'no' && p.askF !== 'no').length;
+  const tabs = `<div class="tabs"><button class="tab ${cabTab === 'app' ? 'on' : ''}" onclick="A.cabTab('app')">${T('tApp')}</button>
+    <button class="tab ${cabTab === 'match' ? 'on' : ''}" onclick="A.cabTab('match')">${T('tMatch')}${n ? ` <span class="dot">${n}</span>` : ''}</button></div>`;
+  return `<h2 style="margin:4px 4px 10px">${T('hello')}, ${esc(c.name)}!</h2>` + tabs + (cabTab === 'app' ? cabApp(c) : cabMatch(c));
+}
+function refName(c) {
+  if (c.ref === 'other') return c.refName || '';
+  const r = [...S.refs.m, ...S.refs.f].find(x => x.id === c.ref); return r ? r.name : '';
+}
+function cabApp(c) {
+  const draft = c.status === 'draft';
+  return `<div class="card"><p class="muted" style="margin:0 0 8px">${T('stTitle')}</p>
+    <span class="pill ${STC[c.status]}">${T('st')[c.status] || ''}</span><p style="margin:10px 0 0">${T('stMsg')[c.status] || ''}</p>
+    <div class="row" style="margin-top:12px">
+      ${draft ? `<button class="btn" onclick="A.startReg()">${T('fillApp')}</button>` : (c.status !== 'pause' ? `<button class="btn ghost small" onclick="A.startReg()">${T('editApp')}</button>` : '')}
+    </div></div>
+  ${draft ? '' : `<div class="card"><h3>${T('myApp')}</h3><dl class="kv">
+    <dt>${T('name')}</dt><dd>${esc(c.name)} ${esc(c.surname || '')}${c.age ? ', ' + esc(c.age) : ''}</dd><dt>${T('email')}</dt><dd>${esc(c.email || '')}</dd>
+    <dt>${T('city')}</dt><dd>${esc(c.city)}, ${esc(c.country)}</dd>
+    ${c.edu ? `<dt>${T('eduLevel')}</dt><dd>${esc(c.edu)}</dd>` : ''}${c.work ? `<dt>${T('job')}</dt><dd>${esc(c.work)}</dd>` : ''}
+    <dt>${T('refBy')}</dt><dd>${esc(refName(c))}</dd></dl>
+    <p class="mini muted" style="margin:10px 0 0">${T('onlyTeam')}</p></div>`}`;
+}
+function cabMatch(c) {
+  const ps = S.myPairs;
+  if (!ps.length) return `<div class="card"><p class="muted" style="margin:0">${T('noMatch')}</p></div>`;
+  const isM = c.g === 'm', mineK = isM ? 'askM' : 'askF', otherK = isM ? 'askF' : 'askM';
+  return ps.map(p => {
+    const o = (isM ? p.profF : p.profM) || {};
+    const my = p[mineK], their = p[otherK], both = my === 'yes' && their === 'yes';
+    let foot;
+    if (my === 'no') foot = `<p class="mini muted" style="margin:0">${T('sureDecline')}</p>`;
+    else if ((p.result && !both) || their === 'no') foot = `<p class="mini muted" style="margin:0">${T('closed')}</p>`;
+    else if (both) {
+      const ct = S.contacts[p.id] && S.contacts[p.id][isM ? 'f' : 'm'];
+      foot = `<div class="lock">${T('bothYes')}<br>${ct ? `<b>${esc(ct.name)} ${esc(ct.surname || '')}</b> · ${esc(ct.phone || '')} · ${esc(ct.email || '')}` : T('loading')}</div>`;
+    }
+    else if (my === 'yes') foot = `<p class="mini" style="margin:0;color:var(--brown)">${T('waitOther')}</p>`;
+    else foot = `<div class="row"><button class="btn" onclick="A.answer('${p.id}','yes')">${T('accept')}</button><button class="btn ghost" onclick="A.answer('${p.id}','no')">${T('decline')}</button></div>`;
+    return `<div class="card"><p class="mini muted" style="margin:0 0 8px">${T('matchIntro')}</p>
+      <h3 style="margin:0">${esc(o.name)}${o.age ? ', ' + esc(o.age) + ' ' + T('ageY') : ''}</h3>
+      <p class="mini muted" style="margin:2px 0 8px">${esc(o.city || '')}${o.country ? ', ' + esc(o.country) : ''}</p>
+      <dl class="kv">${o.edu ? `<dt>${T('eduLevel')}</dt><dd>${esc(o.edu)}</dd>` : ''}${o.work ? `<dt>${T('job')}</dt><dd>${esc(o.work)}</dd>` : ''}
+      ${o.practice ? `<dt>${T('relig')}</dt><dd>${esc(o.practice)}</dd>` : ''}${o.about ? `<dt>${T('fieldsAbout')}</dt><dd>${esc(o.about)}</dd>` : ''}${o.want ? `<dt>${T('fieldsWants')}</dt><dd>${esc(o.want)}</dd>` : ''}</dl>
+      <div style="margin-top:12px">${foot}</div></div>`;
+  }).join('');
+}
+async function answer(pid, v) {
+  const p = S.myPairs.find(x => x.id === pid); if (!p) return;
+  const k = S.cand.g === 'm' ? 'askM' : 'askF';
+  await safe(() => fb.update('pairs/' + pid, { [k]: v }));
+}
+
+// ================= Анкета (6 шагов) =================
+function startReg() {
+  if (S.role !== 'cand' || !S.cand) { go('signup'); return; }
+  reg = S.cand.form ? JSON.parse(JSON.stringify(S.cand.form)) : { traits: [], langs: [], imp: [] };
+  reg.g = S.cand.g; regStep = 1; go('reg');
+}
+const sv = k => esc(reg[k] || '');
+function inp(k, label, type = 'text', ph = '', req = false, max = 120) {
+  return `<div><label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ''}</label><input type="${type}" value="${sv(k)}" placeholder="${ph}" maxlength="${max}" oninput="A.reg('${k}',this.value)"></div>`;
+}
+function C(k, optKey, multi, labelKey, req) {
+  const opts = T(optKey); CH[k] = opts;
+  return `${labelKey ? `<label>${T(labelKey)}${req ? ' <span style="color:var(--red)">*</span>' : ''}</label>` : ''}<div class="chips">${opts.map((o, i) => {
+    const on = multi ? (reg[k] || []).includes(o) : reg[k] === o;
+    return `<button type="button" class="chip ${on ? 'on' : ''}" onclick="A.pick('${k}',${i},${multi ? 1 : 0})">${esc(o)}</button>`;
+  }).join('')}</div>`;
+}
+function pick(k, i, multi) {
+  const o = CH[k][i];
+  if (multi) { reg[k] = reg[k] || []; reg[k] = reg[k].includes(o) ? reg[k].filter(x => x !== o) : [...reg[k], o]; }
+  else reg[k] = reg[k] === o ? '' : o;
+  render();
+}
+function regV() {
+  if (S.role !== 'cand') return loginV('cand');
+  CH = {};
+  if (regStep > NSTEP) {
+    return `<div class="card center"><div style="font-size:40px">✓</div><h2>${T('doneT')}</h2><p>${T('doneP')}</p>
+      <div class="row" style="justify-content:center"><button class="btn" onclick="A.go('cab')">${T('cab')}</button><button class="btn ghost" onclick="A.go('home')">${T('home')}</button></div></div>`;
+  }
+  const s = regStep;
+  const head = `<span class="mini muted">${T('step')} ${s} ${T('of')} ${NSTEP}</span>
+    <div class="steps">${Array.from({ length: NSTEP }, (_, i) => `<span class="${i < s ? 'on' : ''}"></span>`).join('')}</div>
+    <h2 style="margin:6px 0 2px">${T('p' + s)}</h2>`;
+  let body = '';
+  if (s === 1) body = `<div class="grid2">${inp('age', T('age'), 'number', '', true, 3)}${inp('height', T('height'), 'number', '170', false, 3)}</div>
+    <div class="grid2">${inp('country', T('country'), 'text', '', true, 60)}${inp('city', T('city'), 'text', '', true, 60)}</div>
+    <div class="grid2">${inp('nation', T('nation'), 'text', '', false, 60)}${inp('contact', T('phone'), 'tel', '+', true, 30)}</div>`;
+  if (s === 2) body = `${C('eduLevel', 'edu', false, 'eduLevel', true)}${inp('school', T('school'))}${inp('job', T('job'))}${C('workSt', 'work', false, 'workSt')}`;
+  if (s === 3) body = `${C('marital', reg.g === 'f' ? 'maritalF' : 'maritalM', false, 'marital', true)}${C('kids', 'yesno', false, 'kids')}
+    ${C('prayer', 'prayerO', false, 'prayer', true)}${C('quran', 'quranO', false, 'quran')}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab') : ''}${C('sohbet', 'sohbetO', false, 'sohbet')}`;
+  if (s === 4) body = `${C('traits', 'traitsO', true, 'traits')}${C('langs', 'langsO', true, 'langs')}
+    <label>${T('aboutT')}</label><textarea maxlength="1500" placeholder="${T('aboutPh')}" oninput="A.reg('about',this.value)">${sv('about')}</textarea>`;
+  if (s === 5) body = `<label>${T('pAge')}</label>
+    <div class="row" style="flex-wrap:nowrap"><input type="number" placeholder="${T('from')}" value="${sv('pAgeMin')}" oninput="A.reg('pAgeMin',this.value)"><input type="number" placeholder="${T('to')}" value="${sv('pAgeMax')}" oninput="A.reg('pAgeMax',this.value)"></div>
+    ${C('loc', 'locO', false, 'loc')}${C('pEdu', 'pEduO', false, 'pEdu')}${C('imp', 'impO', true, 'imp')}${C('when', 'whenO', false, 'when')}
+    <label>${T('wantT')}</label><textarea maxlength="1500" placeholder="${T('wantPh')}" oninput="A.reg('want',this.value)">${sv('want')}</textarea>`;
+  if (s === 6) {
+    const refs = S.refs[reg.g] || [];
+    body = `<label>${T('ref')} <span style="color:var(--red)">*</span></label><p class="mini muted" style="margin:0 0 6px">${T('refHint')}</p>
+    <div class="chips">${refs.map(r => `<button type="button" class="chip ${reg.ref === r.id ? 'on' : ''}" onclick="A.reg('ref','${r.id}',1)">${esc(r.name)}</button>`).join('')}
+      <button type="button" class="chip ${reg.ref === 'other' ? 'on' : ''}" onclick="A.reg('ref','other',1)">${T('refOther')}</button></div>
+    ${reg.ref === 'other' ? `<div class="grid2">${inp('refName', T('refName'), 'text', '', true, 80)}${inp('refPhone', T('refPhone'), 'tel', '+', true, 30)}</div>` : ''}`;
+  }
+  return `<div class="card wiz">${head}${body}
+    <div class="row" style="margin-top:18px;justify-content:space-between">
+      <button class="btn ghost" onclick="A.prevStep()">← ${T('back')}</button>
+      ${s < NSTEP ? `<button class="btn" onclick="A.nextStep()">${T('next')} →</button>` : `<button class="btn" id="reg_send" onclick="A.submitReg()">${T('send')}</button>`}
+    </div></div>`;
+}
+function setReg(k, v, rerender) { reg[k] = v; if (rerender) render(); }
+function prevStep() { if (regStep === 1) go('cab'); else { regStep--; render(); window.scrollTo(0, 0); } }
+function nextStep() {
+  const r = reg, s = regStep;
+  if (s === 1) { if (!r.age || !r.country || !r.city || !r.contact) return toast(T('req')); if (+r.age < 18) return toast(T('age18')); }
+  if (s === 2 && !r.eduLevel) return toast(T('req'));
+  if (s === 3 && (!r.marital || !r.prayer)) return toast(T('req'));
+  regStep++; render(); window.scrollTo(0, 0);
+}
+async function submitReg() {
+  const r = reg, c = S.cand;
+  if (!r.ref || (r.ref === 'other' && (!r.refName || !r.refPhone))) return toast(T('req'));
+  const j = a => (a || []).join(', ');
+  const ans = [
+    ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Дети', r.kids], ['Языки', j(r.langs)],
+    ['Возраст супруга(и)', (r.pAgeMin || r.pAgeMax) ? `${r.pAgeMin || '?'}–${r.pAgeMax || '?'}` : ''], ['Где жить', r.loc], ['Образование супруга(и)', r.pEdu],
+    ['Важно', j(r.imp)], ['Когда никах', r.when], ['Язык анкеты', LANG.toUpperCase()]
+  ].filter(x => x[1]).map(([k, v]) => ({ k, v: String(v) }));
+  const form = JSON.parse(JSON.stringify(r)); delete form.g;
+  const data = {
+    form, ans, age: +r.age, country: r.country, city: r.city, contact: r.contact,
+    edu: [r.eduLevel, r.school].filter(Boolean).join(' · '), work: [r.job, r.workSt].filter(Boolean).join(' · '),
+    marital: r.marital, practice: [r.prayer, r.quran, r.hijab, r.sohbet].filter(Boolean).join(', '),
+    about: [j(r.traits), r.about].filter(Boolean).join('. '), want: r.want || '',
+    ref: r.ref, refName: r.ref === 'other' ? (r.refName || '') : '', refPhone: r.ref === 'other' ? (r.refPhone || '') : '',
+    lang: LANG, updatedAt: fb.now()
+  };
+  const first = c.status === 'draft';
+  if (first) { data.status = 'new'; data.submittedAt = fb.now(); }
+  const b = $('#reg_send'); if (b) b.disabled = true;
+  try { await fb.update('candidates/' + c.uid, data); }
+  catch (e) { console.error(e); toast(T('netErr')); if (b) b.disabled = false; return; }
+  if (first) { regStep = NSTEP + 1; render(); } else { toast(T('appSent')); cabTab = 'app'; go('cab'); }
+}
+
+// ================= Семинары (публично) =================
+function semV() {
+  const cities = [...new Set(S.seminars.map(s => s.city || ''))];
+  const speakers = [...new Set(S.seminars.map(s => s.speaker).filter(Boolean))];
+  return `<div class="card"><button class="back" onclick="A.go('home')">← ${T('back')}</button>
+    <h2>${T('semT')}</h2><p class="muted">${T('semP')}</p>
+    ${speakers.length ? `<p class="mini" style="margin:0"><b>${T('speakers')}:</b> ${speakers.map(esc).join(' · ')}</p>` : ''}</div>
+  ${S.seminars.length ? '' : `<p class="muted center">${T('soon')}</p>`}
+  ${cities.map(city => `<h3 style="margin:18px 4px 8px">${esc(city)}</h3>` + S.seminars.filter(s => (s.city || '') === city).map(s => `<div class="card">
+    <b>${esc(s.title)}</b><p class="mini muted" style="margin:4px 0">${esc(s.desc || '')}</p>
+    <p class="mini" style="margin:0 0 8px">🎤 ${esc(s.speaker || '')} · 🗓 ${esc(s.when || T('dateTBA'))}${s.who ? ' · ' + esc(s.who) : ''}</p>
+    ${semOpen === s.id ? `<div class="grid2"><div><input id="sn" maxlength="80" placeholder="${T('semName')}"></div><div><input id="sp" maxlength="80" placeholder="${T('semContact')}"></div></div>
+      <div class="row" style="margin-top:8px"><button class="btn small" onclick="A.semSignup('${s.id}')">${T('semSign')}</button><button class="btn small ghost" onclick="A.semOpen(null)">${T('cancel')}</button></div>`
+    : `<button class="btn small ghost" onclick="A.semOpen('${s.id}')">${T('semSign')}</button>`}</div>`).join('')).join('')}`;
+}
+async function semSignup(id) {
+  const n = $('#sn').value.trim(), ph = $('#sp').value.trim();
+  if (!n || !ph) return toast(T('req'));
+  await safe(() => fb.add('seminarSignups', { seminarId: id, name: n.slice(0, 80), contact: ph.slice(0, 80), at: fb.now() }));
+  semOpen = null; toast(T('semDone')); render();
+}
+
+// ================= Книги =================
+const BOOK_FOR = () => ({ pre: T('pre'), married: T('married'), all: T('forAll') });
+function coverHTML(b, edit) {
+  const src = b.img || b.cover;
+  const inner = src ? `<img src="${esc(src)}" alt="${esc(b.title)}" loading="lazy">` : `<div class="ph" style="background:${esc(b.color || '#8b5e3c')}"><span>${esc(b.title)}</span><small>${esc(b.author)}</small></div>`;
+  return `<div class="cwrap"><div class="cover">${inner}</div>${edit ? `<label class="upl">${src ? 'Сменить' : 'Загрузить'} фото<input type="file" accept="image/*" style="display:none" onchange="A.setCover('${b.id}',this)"></label>` : ''}</div>`;
+}
+function bookRow(b, edit) {
+  const bf = BOOK_FOR();
+  return `<div class="card book">${coverHTML(b, edit)}<div>
+    <b>${esc(b.title)}</b>${b.sub ? `<div class="mini" style="font-style:italic">${esc(b.sub)}</div>` : ''}
+    <div class="mini muted">${esc(b.author)}${b.lang ? ' · ' + esc(b.lang) : ''}${b.pub ? ' · ' + esc(b.pub) : ''}</div>
+    <span class="pill p-ok" style="margin:4px 0 2px">${bf[b.for] || bf.all}</span>
+    <p class="mini note-t" style="margin:2px 0 0">${esc(b.note || '')}</p>
+    ${b.url && /^https?:\/\//.test(b.url) ? `<a class="mini" href="${esc(b.url)}" target="_blank" rel="noopener">${T('buy')}</a>` : ''}
+    ${edit ? `<div><button class="btn small ghost" style="margin-top:8px" onclick="A.delBook('${b.id}')">Удалить</button></div>` : ''}</div></div>`;
+}
+const sortBooks = l => [...l].sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || (ts(a.createdAt) || 0) - (ts(b.createdAt) || 0));
+function booksV() {
+  const list = sortBooks(S.books).filter(b => bookFilter === 'all' || b.for === bookFilter || b.for === 'all');
+  return `<div class="card"><button class="back" onclick="A.go('home')">← ${T('back')}</button><h2>${T('booksT')}</h2><p class="muted" style="margin:0">${T('booksP')}</p></div>
+  <div class="tabs">${[['all', T('all')], ['pre', T('pre')], ['married', T('married')]].map(([k, t]) => `<button class="tab ${bookFilter === k ? 'on' : ''}" onclick="A.bookFilter('${k}')">${t}</button>`).join('')}</div>
+  <div class="books">${list.map(b => bookRow(b, false)).join('') || `<p class="muted">${T('soon')}</p>`}</div>`;
+}
+
+// ================= Панель команды =================
+function teamV() {
+  if (S.role !== 'team') return loginV('team');
+  const tabs = [['cands', 'Анкеты'], ['pros', 'Будущие кандидаты'], ['pairs', 'Пары'], ['refs', 'Рекомендатели'], ['sem', 'Семинары'], ['books', 'Книги'], ['invite', 'Пригласить'], ...(S.me.admin ? [['admin', '⚙️ Админ']] : [])];
+  if (tab === 'admin' && !S.me.admin) tab = 'cands';
+  const bar = `<div class="tabs">${tabs.map(([k, t]) => `<button class="tab ${tab === k ? 'on' : ''}" onclick="A.tab('${k}')">${t}</button>`).join('')}</div>`;
+  const seedNote = (!S.books.length && !S.seminars.length) ? `<div class="card note">База пока пустая. <button class="btn small" onclick="A.seed()">Заполнить стартовыми данными</button><br><span class="mini">Добавит книги, семинары и список «Будущие кандидаты». Это нужно сделать один раз.</span></div>` : '';
+  const body = { cands: candsTV, pros: prosV, pairs: pairsV, refs: refsV, sem: semTeamV, books: booksTeamV, invite: inviteV, admin: adminV }[tab]();
+  return seedNote + bar + body;
+}
+function candsTV() {
+  const teamIds = new Set(S.team.map(t => t.id));
+  const all = S.cands.filter(c => c.status !== 'draft' && !teamIds.has(c.id)).sort(byNewest);
+  if (openId) { const c = S.cands.find(x => x.id === openId); if (c) return candV(c); openId = null; }
+  const cnt = s => all.filter(c => c.status === s).length;
+  const shown = all.filter(c => filter === 'all' || c.status === filter);
+  const drafts = S.cands.filter(c => c.status === 'draft' && !teamIds.has(c.id)).length;
+  return `<div class="row stats">
+      <div class="stat"><b>${cnt('new')}</b><span>новые</span></div><div class="stat"><b>${cnt('check')}</b><span>на проверке</span></div>
+      <div class="stat"><b>${cnt('ok')}</b><span>одобрены</span></div><div class="stat"><b>${cnt('pause')}</b><span>в паре</span></div></div>
+    <div class="tabs">${['all', 'new', 'check', 'ok', 'pause', 'no'].map(s => `<button class="tab ${filter === s ? 'on' : ''}" onclick="A.filter('${s}')">${s === 'all' ? 'Все' : ST_RU[s]}</button>`).join('')}</div>
+    <div class="card list">${shown.length ? shown.map(c => `<div class="item" onclick="A.open('${c.id}')">
+      <div><b>${esc(c.name)} ${esc(c.surname || '')}, ${esc(c.age)}</b> <span class="mini muted">${c.g === 'm' ? 'брат' : 'сестра'}</span>
+      <div class="mini muted">${esc(c.city)}, ${esc(c.country)} · от ${esc(refName(c) || '—')} · ${fmtDate(c.submittedAt || c.createdAt)}</div></div><span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span></div>`).join('') : '<p class="muted">Пусто</p>'}</div>
+    ${drafts ? `<p class="mini muted">Ещё ${drafts} чел. зарегистрировались, но пока не заполнили анкету.</p>` : ''}`;
+}
+function openCand(id) {
+  openId = id; if (noteUnsub) noteUnsub();
+  noteUnsub = fb.watchCol(`candidates/${id}/notes`, d => { S.notes[id] = d.sort((a, b) => (ts(a.at) || 0) - (ts(b.at) || 0)); softRender(); }, e => console.error(e));
+  render(); window.scrollTo(0, 0);
+}
+function candV(c) {
+  const phone = c.ref === 'other' ? c.refPhone : (S.refsPriv.phones || {})[c.ref];
+  const acts = {
+    new: `<button class="btn" onclick="A.setSt('${c.id}','check')">Связались с рекомендателем</button>`,
+    check: `<button class="btn" onclick="A.setSt('${c.id}','ok')">Одобрить</button><button class="btn red" onclick="A.setSt('${c.id}','no')">Отклонить</button>`,
+    ok: `<button class="btn ghost" onclick="A.setSt('${c.id}','check')">Вернуть на проверку</button>`,
+    no: `<button class="btn ghost" onclick="A.setSt('${c.id}','check')">Пересмотреть</button>`,
+    pause: `<button class="btn ghost" onclick="A.setSt('${c.id}','ok')">Снять с паузы</button>`
+  }[c.status] || '';
+  const notes = S.notes[c.id] || [];
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+  return `<div class="card"><button class="back" onclick="A.open(null)">← Все анкеты</button>
+    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(c.name)} ${esc(c.surname || '')}, ${esc(c.age)}</h2><span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span></div>
+    <dl class="kv" style="margin-top:12px">
+      ${row('Пол', c.g === 'm' ? 'Брат' : 'Сестра')}${row('Где живёт', [c.city, c.country].filter(Boolean).join(', '))}${row('Телефон', c.contact)}${row('Email', c.email)}
+      ${row('Образование', c.edu)}${row('Работа', c.work)}${row('Положение', c.marital)}${row('Практика', c.practice)}${row('О себе', c.about)}${row('Ищет', c.want)}
+      ${(c.ans || []).map(a => row(a.k, a.v)).join('')}${row('Анкета подана', fmtDate(c.submittedAt))}
+    </dl></div>
+  <div class="card"><h3>Рекомендатель</h3>
+    <p style="margin:0"><b>${esc(refName(c) || '—')}</b>${c.ref === 'other' ? ' <span class="mini muted">(не из списка)</span>' : ''}<br><span class="muted">${esc(phone || 'телефон не указан')}</span></p>
+    <h3 style="margin-top:14px">Заметки команды</h3>
+    ${notes.length ? notes.map(n => `<div class="note"><b>${esc(n.by)}:</b> ${esc(n.text)} <span class="mini muted">${fmtDate(n.at)}</span></div>`).join('') : '<p class="muted mini">Пока нет. Запишите, что сказал рекомендатель.</p>'}
+    <textarea id="newnote" maxlength="2000" placeholder="Например: говорил(а) с рекомендателем, знает его 3 года..."></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn small ghost" onclick="A.addNote('${c.id}')">Добавить заметку</button></div>
+    <div class="row" style="margin-top:16px">${acts}</div></div>`;
+}
+async function setSt(id, s) { await safe(() => fb.update('candidates/' + id, { status: s, statusBy: S.me.name, statusAt: fb.now() }), 'Не удалось сохранить'); toast('Статус: ' + ST_RU[s]); }
+async function addNote(id) {
+  const t = $('#newnote').value.trim(); if (!t) return;
+  await safe(() => fb.add(`candidates/${id}/notes`, { text: t, by: S.me.name, at: fb.now() }), 'Не удалось сохранить');
+  $('#newnote').value = '';
+}
+
+// ---------- Пары ----------
+const prof = c => ({ name: c.name || '', age: c.age || '', city: c.city || '', country: c.country || '', edu: c.edu || '', work: c.work || '', practice: c.practice || '', about: c.about || '', want: c.want || '' });
+const contactOf = c => ({ name: c.name || '', surname: c.surname || '', phone: c.contact || '', email: c.email || '' });
+function pairsV() {
+  const okM = S.cands.filter(c => c.g === 'm' && c.status === 'ok'), okF = S.cands.filter(c => c.g === 'f' && c.status === 'ok');
+  const opt = (arr, k) => `<option value="">— выбрать —</option>` + arr.map(c => `<option value="${c.id}" ${pairDraft[k] === c.id ? 'selected' : ''}>${esc(c.name)} ${esc(c.surname || '')}, ${esc(c.age)} · ${esc(c.city)}</option>`).join('');
+  const preview = id => { const c = S.cands.find(x => x.id === id); return c ? `<div class="mini muted" style="margin-top:6px">${esc(c.edu)} · ${esc(c.work)}<br>${esc(c.practice)}<br><i>Ищет:</i> ${esc(c.want)}</div>` : ''; };
+  return `<div class="card"><h3>Предложить пару</h3>
+    <p class="muted mini">Здесь только одобренные анкеты. После «Предложить» оба кандидата увидят друг друга в кабинете (без фамилии и контактов) и смогут ответить.</p>
+    <div class="grid2">
+      <div><label>Брат</label><select onchange="A.pairDraft('m',this.value)">${opt(okM, 'm')}</select>${preview(pairDraft.m)}</div>
+      <div><label>Сестра</label><select onchange="A.pairDraft('f',this.value)">${opt(okF, 'f')}</select>${preview(pairDraft.f)}</div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn gold" ${pairDraft.m && pairDraft.f ? '' : 'disabled'} onclick="A.makePair()">Предложить пару</button></div></div>
+  ${[...S.pairs].sort(byNewest).map(pairCard).join('') || '<p class="muted">Пар пока нет</p>'}`;
+}
+async function makePair() {
+  const m = S.cands.find(c => c.id === pairDraft.m), f = S.cands.find(c => c.id === pairDraft.f);
+  if (!m || !f) return;
+  const id = fb.newId('pairs');
+  await safe(() => fb.batch([
+    { op: 'set', path: 'pairs/' + id, data: { m: m.id, f: f.id, profM: prof(m), profF: prof(f), askM: null, askF: null, stage: 'asking', result: null, by: S.me.name, createdAt: fb.now() } },
+    { op: 'set', path: 'pairContacts/' + id, data: { m: contactOf(m), f: contactOf(f) } }
+  ]), 'Не удалось создать пару');
+  pairDraft = { m: '', f: '' }; toast('Пара предложена'); render();
+}
+function pairCard(p) {
+  const mn = (p.profM || {}).name, fn = (p.profF || {}).name;
+  const both = p.askM === 'yes' && p.askF === 'yes', refused = p.askM === 'no' || p.askF === 'no';
+  const ans = v => v === 'yes' ? 'согласен(на)' : v === 'no' ? 'отказ' : 'ждём ответа';
+  const steps = [
+    ['Пара предложена', true], [`${esc(mn)}: ${ans(p.askM)}`, !!p.askM], [`${esc(fn)}: ${ans(p.askF)}`, !!p.askF],
+    ['Познакомили', p.stage === 'introduced' || p.stage === 'done'], ['Итог' + (p.result ? ' — ' + esc(p.result) : ''), p.stage === 'done']
+  ];
+  let act = '';
+  if (p.stage === 'done') act = '';
+  else if (refused) act = `<button class="btn small ghost" onclick="A.closePair('${p.id}','отказ')">Закрыть пару</button>`;
+  else if (!both) act = [['askM', mn], ['askF', fn]].filter(([k]) => !p[k]).map(([k, n]) => `<button class="btn small ghost" onclick="A.teamAsk('${p.id}','${k}','yes')">${esc(n)}: да</button><button class="btn small ghost" onclick="A.teamAsk('${p.id}','${k}','no')">${esc(n)}: нет</button>`).join('');
+  else if (p.stage === 'asking') act = `<button class="btn small" onclick="A.introduce('${p.id}')">Познакомили (анкеты на паузу)</button>`;
+  else act = `<button class="btn small" onclick="A.closePair('${p.id}','никах 🎉')">Решили пожениться</button><button class="btn small ghost" onclick="A.closePair('${p.id}','не подошли')">Не подошли</button>`;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(mn)} & ${esc(fn)}</h3><span class="mini muted">предложил(а): ${esc(p.by)} · ${fmtDate(p.createdAt)}</span></div>
+    <ul class="timeline">${steps.map(([t, d]) => `<li class="${d ? 'done' : ''}">${t}</li>`).join('')}</ul>
+    ${both && p.stage === 'asking' ? '<div class="lock" style="margin:8px 0">Оба согласны — контакты уже открылись им в кабинете. Свяжитесь с обоими и познакомьте.</div>' : ''}
+    ${refused && p.stage !== 'done' ? '<div class="note" style="margin:8px 0">Одна сторона отказалась. Второй стороне сообщите мягко.</div>' : ''}
+    <div class="row" style="margin-top:8px">${act}</div></div>`;
+}
+async function teamAsk(id, k, v) { await safe(() => fb.update('pairs/' + id, { [k]: v }), 'Не удалось сохранить'); }
+async function introduce(id) {
+  const p = S.pairs.find(x => x.id === id);
+  await safe(() => fb.batch([
+    { op: 'update', path: 'pairs/' + id, data: { stage: 'introduced' } },
+    { op: 'update', path: 'candidates/' + p.m, data: { status: 'pause', statusBy: S.me.name, statusAt: fb.now() } },
+    { op: 'update', path: 'candidates/' + p.f, data: { status: 'pause', statusBy: S.me.name, statusAt: fb.now() } }
+  ]), 'Не удалось сохранить');
+}
+async function closePair(id, result) {
+  const p = S.pairs.find(x => x.id === id);
+  const ops = [{ op: 'update', path: 'pairs/' + id, data: { stage: 'done', result } }];
+  if (result !== 'никах 🎉' && p.stage === 'introduced') {
+    ops.push({ op: 'update', path: 'candidates/' + p.m, data: { status: 'ok' } }, { op: 'update', path: 'candidates/' + p.f, data: { status: 'ok' } });
+  }
+  await safe(() => fb.batch(ops), 'Не удалось сохранить');
+}
+
+// ---------- Рекомендатели ----------
+function refsV() {
+  const col = g => `<div class="card"><h3>${g === 'm' ? 'Для братьев' : 'Для сестёр'}</h3>
+    ${(S.refs[g] || []).map(r => `<div class="row" style="justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 0">
+      <div><b>${esc(r.name)}</b> <span class="mini muted">${esc(r.city || '')}</span><div class="mini">${esc((S.refsPriv.phones || {})[r.id] || '')}</div></div>
+      <button class="btn small ghost" onclick="A.delRef('${g}','${r.id}')">Удалить</button></div>`).join('') || '<p class="muted mini">Пока никого</p>'}</div>`;
+  return `<div class="card"><h3>Добавить рекомендателя</h3>
+    <p class="mini muted">Кандидаты видят только имя и город. Телефон видит только команда.</p>
+    <div class="grid2"><div><label>Имя</label><input id="rf_name" maxlength="80" placeholder="Например: Азамат ага"></div><div><label>Город</label><input id="rf_city" maxlength="60"></div></div>
+    <div class="grid2"><div><label>Телефон</label><input id="rf_phone" maxlength="30"></div><div><label>Для кого</label><select id="rf_g"><option value="m">Для братьев</option><option value="f">Для сестёр</option></select></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn" onclick="A.addRef()">Добавить</button></div></div>
+    <div class="grid2">${col('m')}${col('f')}</div>`;
+}
+async function addRef() {
+  const name = $('#rf_name').value.trim(); if (!name) return toast('Укажите имя');
+  const g = $('#rf_g').value, id = 'r' + Date.now().toString(36);
+  const refs = { m: [...S.refs.m], f: [...S.refs.f] }; refs[g].push({ id, name, city: $('#rf_city').value.trim() });
+  const phones = { ...(S.refsPriv.phones || {}), [id]: $('#rf_phone').value.trim() };
+  await safe(() => fb.batch([{ op: 'set', path: 'settings/referrers', data: refs }, { op: 'set', path: 'settings/referrersPrivate', data: { phones } }]), 'Не удалось сохранить');
+  toast('Добавлено');
+}
+async function delRef(g, id) {
+  if (!confirm('Удалить рекомендателя?')) return;
+  const refs = { m: S.refs.m.filter(r => r.id !== id), f: S.refs.f.filter(r => r.id !== id) };
+  const phones = { ...(S.refsPriv.phones || {}) }; delete phones[id];
+  await safe(() => fb.batch([{ op: 'set', path: 'settings/referrers', data: refs }, { op: 'set', path: 'settings/referrersPrivate', data: { phones } }]), 'Не удалось сохранить');
+}
+
+// ---------- Будущие кандидаты ----------
+const PROS_ST = { idea: 'Ещё не говорили', talked: 'Поговорили — ждём анкету', filled: 'Анкета заполнена', no: 'Пока не готов(а)' };
+function prosV() {
+  const all = [...S.prospects].sort(byNewest), list = all.filter(x => prosFilter === 'all' || x.g === prosFilter);
+  const cnt = s => all.filter(x => x.st === s).length;
+  const teamOpts = '<option>—</option>' + S.team.map(t => `<option ${t.name === S.me.name ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+  return `<p class="muted mini" style="margin:0 4px 10px">Люди, которые, как мы знаем, хотят создать семью, но ещё не заполнили анкету. Список видит вся команда.</p>
+  <div class="row stats"><div class="stat"><b>${cnt('idea')}</b><span>ещё не говорили</span></div><div class="stat"><b>${cnt('talked')}</b><span>ждём анкету</span></div><div class="stat"><b>${cnt('filled')}</b><span>заполнили</span></div></div>
+  ${prosForm ? `<div class="card"><h3>Добавить человека</h3>
+    <div class="grid2"><div><label>Имя</label><input id="pr_name" maxlength="80"></div><div><label>Брат или сестра</label><select id="pr_g"><option value="f">Сестра</option><option value="m">Брат</option></select></div></div>
+    <div class="grid2"><div><label>Город</label><input id="pr_city" maxlength="60"></div><div><label>Кто поговорит</label><select id="pr_who">${teamOpts}</select></div></div>
+    <label>Заметка</label><input id="pr_note" maxlength="300" placeholder="Например: учится, семья не против">
+    <div class="row" style="margin-top:12px"><button class="btn" onclick="A.addPros()">Добавить</button><button class="btn ghost" onclick="A.prosForm(false)">Отмена</button></div></div>`
+    : `<div class="row" style="margin-bottom:10px"><button class="btn" onclick="A.prosForm(true)">+ Добавить человека</button></div>`}
+  <div class="tabs">${[['all', 'Все'], ['f', 'Сёстры'], ['m', 'Братья']].map(([k, t]) => `<button class="tab ${prosFilter === k ? 'on' : ''}" onclick="A.prosFilter('${k}')">${t}</button>`).join('')}</div>
+  <div class="card list">${list.length ? list.map(x => `<div class="item" style="cursor:default;align-items:flex-start"><div style="flex:1;min-width:0">
+    <b>${esc(x.name)}</b> <span class="mini muted">· ${x.g === 'm' ? 'брат' : 'сестра'}${x.city ? ' · ' + esc(x.city) : ''}</span>
+    <div class="mini muted">Поговорит: ${esc(x.who || '—')}</div>${x.note ? `<div class="mini">${esc(x.note)}</div>` : ''}
+    <div class="row" style="margin-top:6px"><select style="width:auto;flex:1;padding:4px 8px;font-size:13px" onchange="A.setPros('${x.id}',this.value)">${Object.entries(PROS_ST).map(([k, v]) => `<option value="${k}" ${x.st === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <button class="btn small ghost" onclick="A.delPros('${x.id}')">Удалить</button></div></div></div>`).join('') : '<p class="muted">Пока никого</p>'}</div>`;
+}
+async function addPros() {
+  const n = $('#pr_name').value.trim(); if (!n) return toast('Укажите имя');
+  await safe(() => fb.add('prospects', { name: n, g: $('#pr_g').value, city: $('#pr_city').value.trim(), who: $('#pr_who').value, st: 'idea', note: $('#pr_note').value.trim(), createdAt: fb.now() }), 'Не удалось сохранить');
+  prosForm = false; render();
+}
+const setPros = (id, s) => safe(() => fb.update('prospects/' + id, { st: s }), 'Не удалось сохранить');
+const delPros = id => confirm('Удалить из списка?') && safe(() => fb.remove('prospects/' + id), 'Не удалось удалить');
+
+// ---------- Семинары (команда) ----------
+function semTeamV() {
+  return `<div class="card"><h3>Добавить семинар</h3>
+    <div class="grid2"><div><label>Тема</label><input id="s_title" maxlength="120"></div><div><label>Спикер</label><input id="s_speaker" maxlength="80"></div></div>
+    <div class="grid2"><div><label>Город</label><input id="s_city" maxlength="60" placeholder="Бишкек / Чикаго / Онлайн"></div><div><label>Когда</label><input id="s_when" maxlength="60" placeholder="Например: 15 января, 18:00"></div></div>
+    <label>Для кого</label><input id="s_who" maxlength="80" placeholder="Например: отдельно для братьев и сестёр">
+    <label>Описание</label><input id="s_desc" maxlength="300">
+    <div class="row" style="margin-top:12px"><button class="btn" onclick="A.addSem()">Добавить</button></div></div>` +
+    S.seminars.map(s => { const l = S.signups.filter(x => x.seminarId === s.id); return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(s.title)}</b><span class="pill p-check">${esc(s.city || '')}</span></div>
+      <p class="mini muted" style="margin:4px 0">🎤 ${esc(s.speaker || '')} · ${esc(s.when || 'дата уточняется')} · записалось: ${l.length}</p>
+      ${l.map(x => `<div class="mini">• ${esc(x.name)} — ${esc(x.contact)}</div>`).join('')}
+      <button class="btn small ghost" style="margin-top:8px" onclick="A.delSem('${s.id}')">Удалить семинар</button></div>`; }).join('');
+}
+async function addSem() {
+  const v = id => $('#' + id).value.trim(), title = v('s_title');
+  if (!title) return toast('Укажите тему');
+  await safe(() => fb.add('seminars', { title, speaker: v('s_speaker'), city: v('s_city') || 'Онлайн', when: v('s_when'), who: v('s_who'), desc: v('s_desc'), createdAt: fb.now() }), 'Не удалось сохранить');
+  toast('Семинар добавлен');
+}
+const delSem = id => confirm('Удалить семинар?') && safe(() => fb.remove('seminars/' + id), 'Не удалось удалить');
+
+// ---------- Книги (команда) ----------
+function booksTeamV() {
+  return `<div class="card"><h3>Добавить книгу</h3>
+    <div class="grid2"><div><label>Название</label><input id="b_title" maxlength="120"></div><div><label>Автор</label><input id="b_author" maxlength="120"></div></div>
+    <div class="grid2"><div><label>Для кого</label><select id="b_for"><option value="all">Для всех</option><option value="pre">Перед никахом</option><option value="married">Уже в браке</option></select></div>
+    <div><label>Язык</label><input id="b_lang" maxlength="40" placeholder="Турецкий / русский / кыргызский"></div></div>
+    <label>Пара слов о книге</label><input id="b_note" maxlength="300">
+    <label>Ссылка, где купить (необязательно)</label><input id="b_url" maxlength="300" placeholder="https://...">
+    <div class="row" style="margin-top:12px"><button class="btn" onclick="A.addBook()">Добавить</button></div>
+    <p class="mini muted" style="margin:10px 0 0">Обложку можно загрузить фото с телефона — кнопка под каждой книгой.</p></div>
+  <div class="books">${sortBooks(S.books).map(b => bookRow(b, true)).join('')}</div>`;
+}
+const COLORS = ['#8b5e3c', '#8a5a2b', '#7a5c42', '#7a4a3a', '#6b6a3a'];
+async function addBook() {
+  const v = id => $('#' + id).value.trim(), title = v('b_title'), author = v('b_author');
+  if (!title || !author) return toast('Укажите название и автора');
+  await safe(() => fb.add('books', { title, author, for: $('#b_for').value, lang: v('b_lang'), note: v('b_note'), url: v('b_url'), color: COLORS[S.books.length % COLORS.length], order: 50 + S.books.length, createdAt: fb.now() }), 'Не удалось сохранить');
+  toast('Книга добавлена');
+}
+const delBook = id => confirm('Удалить книгу?') && safe(() => fb.remove('books/' + id), 'Не удалось удалить');
+function setCover(id, input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  const img = new Image(), rd = new FileReader();
+  rd.onload = () => {
+    img.onload = async () => {
+      const c = document.createElement('canvas'), w = 300, h = Math.round(img.height * w / img.width);
+      c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+      await safe(() => fb.update('books/' + id, { img: c.toDataURL('image/jpeg', 0.78) }), 'Не удалось загрузить');
+      toast('Обложка загружена');
+    };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+
+// ---------- Админ: команда ----------
+let adminBusy = false;
+function adminV() {
+  const members = [...S.team].sort((a, b) => (b.admin === true) - (a.admin === true) || String(a.name).localeCompare(String(b.name)));
+  return `<div class="card"><h3>Команда (${members.length})</h3>
+    <p class="mini muted">Эту вкладку видите только вы. Члены команды видят все анкеты и могут подбирать пары.</p>
+    ${members.map(m => `<div class="row" style="justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:10px 0">
+      <div><b>${esc(m.name)}</b> ${m.admin ? '<span class="pill p-ok">админ</span>' : ''}<div class="mini muted">${esc(m.email || '')}${m.addedBy ? ' · добавил(а) ' + esc(m.addedBy) : ''}${m.addedAt ? ' · ' + fmtDate(m.addedAt) : ''}</div></div>
+      ${m.id === S.me.uid || m.admin ? '' : `<button class="btn small ghost" onclick="A.removeMember('${m.id}')">Убрать из команды</button>`}</div>`).join('')}</div>
+  <div class="card"><h3>Зарегистрировать члена команды</h3>
+    <p class="mini muted">Введите имя и email. Человеку придёт письмо со ссылкой — по ней он сам задаст пароль, а потом войдёт через «Вход для команды». Анкету кандидата заполнять не нужно.</p>
+    <label>Имя</label><input id="adm_name" maxlength="60" placeholder="Например: Айдай эже">
+    <label>Email</label><input id="adm_email" type="email" placeholder="name@gmail.com">
+    <div class="row" style="margin-top:12px"><button class="btn" ${adminBusy ? 'disabled' : ''} onclick="A.addMember()">${adminBusy ? 'Создаём…' : 'Зарегистрировать'}</button></div>
+  </div>`;
+}
+async function addMember() {
+  if (adminBusy) return;
+  const name = ($('#adm_name').value || '').trim();
+  const email = ($('#adm_email').value || '').trim().toLowerCase();
+  if (!name) return toast('Укажите имя');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('Проверьте email');
+  if (S.team.some(m => (m.email || '').toLowerCase() === email)) return toast('Этот человек уже в команде');
+  const data = { name, email, addedBy: S.me.name, addedAt: fb.now() };
+  // Если человек уже зарегистрировался сам как кандидат — просто переводим его в команду
+  const cand = S.cands.find(c => (c.email || '').toLowerCase() === email);
+  if (cand) {
+    if (cand.status !== 'draft' && !confirm(`${email} уже заполнил(а) анкету кандидата. Перевести в команду? Анкета перестанет показываться в списке.`)) return;
+    const ops = [{ op: 'set', path: 'team/' + cand.id, data }];
+    if (cand.status === 'draft') ops.push({ op: 'delete', path: 'candidates/' + cand.id });
+    await safe(() => fb.batch(ops), 'Не удалось добавить');
+    toast(name + ' теперь в команде'); render(); return;
+  }
+  adminBusy = true; render();
+  try {
+    const uid = await fb.createAccountFor(email, LANG === 'tr' ? 'tr' : 'ru');
+    await fb.set('team/' + uid, data);
+    toast(`Готово! ${name} получит письмо на ${email}, чтобы задать пароль.`);
+  } catch (e) {
+    console.error(e);
+    const c = e && e.code;
+    toast(c === 'auth/email-already-in-use' ? 'Этот email уже зарегистрирован на сайте. Попросите человека написать вам — добавим вручную.'
+      : c === 'auth/invalid-email' ? 'Неверный email' : 'Не удалось зарегистрировать: ' + (c || e.message));
+  } finally { adminBusy = false; render(); }
+}
+async function removeMember(id) {
+  const m = S.team.find(x => x.id === id); if (!m) return;
+  if (!confirm(`Убрать ${m.name} из команды? Аккаунт останется, но доступа к панели команды больше не будет.`)) return;
+  await safe(() => fb.remove('team/' + id), 'Не удалось убрать');
+  toast('Убрано из команды');
+}
+
+// ---------- Пригласить ----------
+function inviteV() {
+  const msg = `Ассаламу алейкум! Мы запустили «Nasibim» — платформу для никаха среди практикующих мусульман. Анкеты никто не видит, пары подбирает команда, и каждый приходит по рекомендации знакомого. Если вы ищете спутника жизни — заполните анкету: ${location.origin}`;
+  return `<div class="card"><h3>Пригласить неженатых знакомых</h3>
+    <p class="muted mini">Скопируйте сообщение и отправьте в WhatsApp или Telegram.</p>
+    <textarea id="inv" style="min-height:140px">${esc(msg)}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" onclick="A.copyText(document.getElementById('inv').value)">Скопировать</button></div></div>`;
+}
+
+// ---------- Стартовые данные ----------
+async function seed() {
+  if (!confirm('Добавить стартовые книги, семинары и список будущих кандидатов?')) return;
+  const books = [
+    { title: 'Evlilik Ahlakı', sub: 'Muhteşem Ahlak 1', author: 'Muhammed Emin Yıldırım', pub: 'Siyer Yayınları · 180 стр.', for: 'all', lang: 'Турецкий', note: 'Как построить брак и сберечь семью: помолвка, первые месяцы, отношения с родственниками, качества хорошего супруга.', url: 'https://www.siyerkitap.com/urun/evlilik-ahlaki-muhtesem-ahlak-1-muhammed-emin-yildirim-9786057558527', cover: 'covers/b1.jpg', order: 1 },
+    { title: 'Alaylısından Evlilik Rehberi', sub: 'MÖ — Mürüvvetten Önce', author: 'Kerime ve Abdullah Sak', pub: 'Hayat', for: 'pre', lang: 'Турецкий', note: 'Часть 1 — для тех, кто готовится к никаху.', url: 'https://www.kitapyurdu.com/kitap/alaylisindan-evlilik-rehberi--mo-muruvvetten-once/737806.html', cover: 'covers/b2.jpg', order: 2 },
+    { title: 'Alaylısından Evlilik Rehberi', sub: 'MS — Mürüvvetten Sonra', author: 'Kerime ve Abdullah Sak', pub: 'Hayat', for: 'married', lang: 'Турецкий', note: 'Часть 2 — для тех, кто уже в браке.', url: 'https://www.kitapyurdu.com/kitap/alaylisindan-evlilik-rehberi--ms-muruvvetten-sonra/737807.html', cover: 'covers/b3.jpg', order: 3 },
+    { title: 'Самые счастливые супруги в мире', author: 'Абдуррахман ибн Атауллах аль-Мухаммади', pub: 'ИД Hikma', for: 'all', lang: 'Русский', note: 'Книга о счастливой семейной жизни в Исламе — для тех, кто готовится к никаху, и для супругов.', cover: 'covers/b4.jpg', order: 4 },
+    { title: 'Пять языков любви', author: 'Гэри Чепмен', for: 'all', lang: 'Русский', note: 'Как понять, на каком «языке» супруг выражает и чувствует любовь, и говорить с ним на одном языке.', color: '#a5503c', order: 5 }
+  ];
+  const sems = [
+    { speaker: 'Адина устаза', city: 'Бишкек', title: 'Никах: значение и сунна', desc: 'Почему брак — половина религии, условия никаха, махр, роль родителей.', who: 'Отдельно для братьев и сестёр' },
+    { speaker: 'Идрис Айтбаев', city: 'Бишкек', title: 'Права и обязанности супругов', desc: 'Нафака, взаимное уважение, отношения с семьёй мужа и жены.', who: 'Отдельно для братьев и сестёр' },
+    { speaker: 'Отец Айжаным аблы', city: 'Чикаго', title: 'Создание семьи на чужбине', desc: 'Брак в США: вера, учёба, работа, документы, родители далеко.', who: 'Отдельно для братьев и сестёр' },
+    { speaker: 'Женишбек акын', city: 'Чикаго', title: 'Общение и решение конфликтов', desc: 'Как говорить о трудном, прощать, когда звать посредника.', who: 'Для кандидатов и молодых пар' },
+    { speaker: 'Адина устаза', city: 'Онлайн', title: 'Для родителей', desc: 'Как поддержать сына или дочь в выборе, без давления.', who: 'Для родителей кандидатов' }
+  ];
+  const pros = ['Жылдыз', 'Айдай', 'Адель', 'Бема', 'Аминат', 'Адина устаза', 'Саадат хожам', 'Зейнеп', 'Айдай Мирлан кызы'];
+  const ops = [
+    ...books.map(b => ({ op: 'set', path: 'books/' + fb.newId('books'), data: { ...b, createdAt: fb.now() } })),
+    ...sems.map(s => ({ op: 'set', path: 'seminars/' + fb.newId('seminars'), data: { ...s, when: '', createdAt: fb.now() } })),
+    ...pros.map(n => ({ op: 'set', path: 'prospects/' + fb.newId('prospects'), data: { name: n, g: 'f', city: '', who: '—', st: 'idea', note: '', createdAt: fb.now() } }))
+  ];
+  await safe(() => fb.batch(ops), 'Не удалось заполнить');
+  toast('Готово');
+}
+
+// ================= Экран настройки =================
+function setupNotice() {
+  return `<div class="card" style="max-width:560px;margin:40px auto"><h2>Сайт ещё не подключён к Firebase</h2>
+    <p>Откройте файл <b>firebase-config.js</b> и вставьте туда настройки своего проекта Firebase. Подробно — в инструкции <b>ИНСТРУКЦИЯ.md</b>.</p></div>`;
+}
+
+// ================= Кнопки из HTML =================
+window.go = go;
+window.A = {
+  go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
+  answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
+  tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
+  setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
+  addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
+  addSem, delSem, addBook, delBook, setCover, seed,
+  addMember, removeMember
+};
+$('#menuBtn').onclick = () => $('#nav').classList.toggle('open');
+
+render();
+boot();
