@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224g';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224g';
-import { I } from './i18n.js?v=20261224g';
+import * as fb from './fb.js?v=20261224i';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224i';
+import { I } from './i18n.js?v=20261224i';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -307,6 +307,7 @@ function startReg() {
   reg = S.cand.form ? JSON.parse(JSON.stringify(S.cand.form)) : { traits: [], langs: [], imp: [] };
   reg.g = S.cand.g;
   if (reg.country && reg.cPick == null) { const i = optIdx('countryO', reg.country); if (i >= 0 && i < 5) reg.cPick = i; else { reg.cPick = 5; reg.countryOther = reg.country; } }
+  if (reg.bCountry && reg.bcPick == null) { const i = optIdx('countryO', reg.bCountry); if (i >= 0 && i < 5) reg.bcPick = i; else { reg.bcPick = 5; reg.bCountryOther = reg.bCountry; } }
   if (reg.nation && reg.nPick == null) { const i = optIdx('nationO', reg.nation); if (i >= 0 && i < 8) reg.nPick = i; else { reg.nPick = 8; reg.nationOther = reg.nation; } }
   regStep = 1; go('reg');
 }
@@ -343,11 +344,13 @@ function regV() {
     const cs = T('countryO'), star = ' <span style="color:var(--red)">*</span>';
     body = `${birthV()}
     ${inp('height', T('height'), 'number', '170', false, 3)}
-    <label>${T('country')}${star}</label><div class="chips">${cs.map((o, i) => `<button type="button" class="chip ${reg.cPick === i ? 'on' : ''}" onclick="A.country(${i})">${esc(o)}</button>`).join('')}</div>
+    <label>${T('bCountry')}${star}</label><div class="chips">${cs.map((o, i) => `<button type="button" class="chip ${reg.bcPick === i ? 'on' : ''}" onclick="A.bCountry(${i})">${esc(o)}</button>`).join('')}</div>
+    ${reg.bcPick === 5 ? inp('bCountryOther', T('countryOther'), 'text', '', true, 60) : ''}
+    <label>${T('liveCountry')}${star}</label><div class="chips">${cs.map((o, i) => `<button type="button" class="chip ${reg.cPick === i ? 'on' : ''}" onclick="A.country(${i})">${esc(o)}</button>`).join('')}</div>
     ${reg.cPick === 5 ? inp('countryOther', T('countryOther'), 'text', '', true, 60) : ''}
     ${reg.cPick === 0 ? C('region', 'regionO', false, 'region', true) : ''}
     ${reg.cPick === 1 ? `<label>${T('state')}${star}</label><select onchange="A.reg('region',this.value)"><option value="">${T('choose')}</option>${US_STATES.map(x => `<option ${reg.region === x ? 'selected' : ''}>${x}</option>`).join('')}</select>` : ''}
-    ${inp('city', reg.cPick === 0 ? T('cityKG') : T('city'), 'text', '', true, 60)}
+    ${reg.cPick === 0 || reg.cPick === 1 ? '' : inp('city', T('city'), 'text', '', true, 60)}
     <label>${T('nation')}${star}</label><div class="chips">${T('nationO').map((o, i) => `<button type="button" class="chip ${reg.nPick === i ? 'on' : ''}" onclick="A.nat(${i})">${esc(o)}</button>`).join('')}</div>
     ${reg.nPick === 8 ? inp('nationOther', T('nationOther'), 'text', '', true, 60) : ''}
     ${C('move', 'moveO', false, 'move', true)}
@@ -435,10 +438,11 @@ function nextStep() {
   const r = reg, s = regStep;
   if (s === 1) {
     r.country = r.cPick === 5 ? (r.countryOther || '').trim() : (r.cPick != null ? T('countryO')[r.cPick] : '');
-    if (r.cPick !== 0 && r.cPick !== 1) r.region = '';
+    if (r.cPick !== 0 && r.cPick !== 1) r.region = ''; else r.city = r.region || '';
     r.age = r.birth ? String(ageFrom(r.birth)) : '';
+    r.bCountry = r.bcPick === 5 ? (r.bCountryOther || '').trim() : (r.bcPick != null ? T('countryO')[r.bcPick] : '');
     r.nation = r.nPick === 8 ? (r.nationOther || '').trim() : (r.nPick != null ? T('nationO')[r.nPick] : '');
-    if (!r.birth || !r.country || !r.city || !r.contact || !r.nation || ((r.cPick === 0 || r.cPick === 1) && !r.region) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
+    if (!r.birth || !r.bCountry || !r.country || !r.city || !r.contact || !r.nation || ((r.cPick === 0 || r.cPick === 1) && !r.region) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
     if (+r.age < 18) return toast(T('age18'));
   }
   if (s === 2) {
@@ -456,7 +460,7 @@ async function submitReg() {
   if (!r.ref || (r.ref === 'other' && (!r.refName || !r.refPhone))) return toast(T('req'));
   const j = a => (a || []).join(', ');
   const ans = [
-    ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], [r.cPick === 1 ? 'Штат' : 'Область', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
+    ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', r.bCountry], [r.cPick === 1 ? 'Штат' : 'Область', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
     ['Университет', [r.uni, r.uniMajor, r.uniYear, r.uniSt].filter(Boolean).join(', ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', j(r.langs)],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo], ['Братьев и сестёр', r.siblings], ['О семье', r.familyInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community],
@@ -574,7 +578,7 @@ function candV(c) {
   return `<div class="card"><button class="back" onclick="A.open(null)">← Все анкеты</button>
     <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(c.name)} ${esc(c.surname || '')}, ${esc(c.age)}</h2><span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span></div>
     <dl class="kv" style="margin-top:12px">
-      ${row('Пол', c.g === 'm' ? 'Брат' : 'Сестра')}${row('Где живёт', [c.city, (c.form || {}).region, c.country].filter(Boolean).join(', '))}${row('Телефон', c.contact)}${row('Email', c.email)}
+      ${row('Пол', c.g === 'm' ? 'Брат' : 'Сестра')}${row('Где живёт', [...new Set([c.city, (c.form || {}).region, c.country].filter(Boolean))].join(', '))}${row('Телефон', c.contact)}${row('Email', c.email)}
       ${row('Образование', c.edu)}${row('Работа', c.work)}${row('Положение', c.marital)}${row('Практика', c.practice)}${row('О себе', c.about)}${row('Ищет', c.want)}
       ${(c.ans || []).map(a => row(a.k, a.v)).join('')}${row('Анкета подана', fmtDate(c.submittedAt))}
     </dl></div>
@@ -640,7 +644,7 @@ function scorePair(m, f) {
   if (fa === 15 && fb2 === 15) why.push('Возраст подходит обоим'); else warn.push('Возраст чуть вне желаемого');
   // Где жить
   const sameCountry = optIdx('countryO', m.country) >= 0 ? optIdx('countryO', m.country) === optIdx('countryO', f.country) : low(m.country) === low(f.country);
-  const sameCity = sameCountry && low(m.city) === low(f.city);
+  const sameCity = sameCountry && low(m.city) === low(f.city) && !!m.city;
   const locFit = pref => { const i = optIdx('locO', pref.loc); if (i === 2 || i === 3 || i < 0) return 10; if (i === 1) return sameCountry ? 10 : 0; return sameCity ? 10 : (sameCountry ? 4 : 0); };
   const l1 = locFit(a), l2 = locFit(b); sc += l1 + l2;
   if (sameCity) why.push('Один город: ' + (m.city || '')); else if (sameCountry) why.push('Одна страна: ' + (m.country || ''));
@@ -975,7 +979,7 @@ window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
-  bSet, bDay, country: pickCountry, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
+  bSet, bDay, country: pickCountry, nat: i => { reg.nPick = reg.nPick === i ? null : i; render(); }, bCountry: i => { reg.bcPick = reg.bcPick === i ? null : i; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
