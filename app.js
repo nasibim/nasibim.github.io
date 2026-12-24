@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261223b';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261223b';
-import { I } from './i18n.js?v=20261223b';
+import * as fb from './fb.js?v=20261224a';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224a';
+import { I } from './i18n.js?v=20261224a';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -305,7 +305,9 @@ async function answer(pid, v) {
 function startReg() {
   if (S.role !== 'cand' || !S.cand) { go('signup'); return; }
   reg = S.cand.form ? JSON.parse(JSON.stringify(S.cand.form)) : { traits: [], langs: [], imp: [] };
-  reg.g = S.cand.g; regStep = 1; go('reg');
+  reg.g = S.cand.g;
+  if (reg.country && reg.cPick == null) { const i = optIdx('countryO', reg.country); if (i >= 0 && i < 5) reg.cPick = i; else { reg.cPick = 5; reg.countryOther = reg.country; } }
+  regStep = 1; go('reg');
 }
 const sv = k => esc(reg[k] || '');
 function inp(k, label, type = 'text', ph = '', req = false, max = 120) {
@@ -336,13 +338,21 @@ function regV() {
     <div class="steps">${Array.from({ length: NSTEP }, (_, i) => `<span class="${i < s ? 'on' : ''}"></span>`).join('')}</div>
     <h2 style="margin:6px 0 2px">${T('p' + s)}</h2>`;
   let body = '';
-  if (s === 1) body = `<div class="grid2">${inp('age', T('age'), 'number', '', true, 3)}${inp('height', T('height'), 'number', '170', false, 3)}</div>
-    <div class="grid2">${inp('country', T('country'), 'text', '', true, 60)}${inp('city', T('city'), 'text', '', true, 60)}</div>
-    <div class="grid2">${inp('nation', T('nation'), 'text', '', false, 60)}${inp('contact', T('phone'), 'tel', '+', true, 30)}</div>`;
+  if (s === 1) {
+    const cs = T('countryO'), star = ' <span style="color:var(--red)">*</span>';
+    body = `<div class="grid2">${inp('age', T('age'), 'number', '', true, 3)}${inp('height', T('height'), 'number', '170', false, 3)}</div>
+    <label>${T('country')}${star}</label><div class="chips">${cs.map((o, i) => `<button type="button" class="chip ${reg.cPick === i ? 'on' : ''}" onclick="A.country(${i})">${esc(o)}</button>`).join('')}</div>
+    ${reg.cPick === 5 ? inp('countryOther', T('countryOther'), 'text', '', true, 60) : ''}
+    ${reg.cPick === 0 ? C('region', 'regionO', false, 'region', true) : ''}
+    <div class="grid2">${inp('city', T('city'), 'text', '', true, 60)}${inp('contact', T('phone'), 'tel', '+', true, 30)}</div>
+    ${inp('nation', T('nation'), 'text', '', true, 60)}
+    ${C('langs', 'langsO', true, 'langs', true)}
+    ${C('interNat', 'interNatO', false, 'interNat', true)}`;
+  }
   if (s === 2) body = `${C('eduLevel', 'edu', false, 'eduLevel', true)}${inp('school', T('school'))}${inp('job', T('job'))}${C('workSt', 'work', false, 'workSt')}`;
   if (s === 3) body = `${C('marital', reg.g === 'f' ? 'maritalF' : 'maritalM', false, 'marital', true)}${C('kids', 'yesno', false, 'kids')}
     ${C('prayer', 'prayerO', false, 'prayer', true)}${C('quran', 'quranO', false, 'quran')}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab') : ''}${C('sohbet', 'sohbetO', false, 'sohbet')}`;
-  if (s === 4) body = `${C('traits', 'traitsO', true, 'traits')}${C('langs', 'langsO', true, 'langs')}
+  if (s === 4) body = `${C('traits', 'traitsO', true, 'traits')}
     <label>${T('aboutT')}</label><textarea maxlength="1500" placeholder="${T('aboutPh')}" oninput="A.reg('about',this.value)">${sv('about')}</textarea>`;
   if (s === 5) body = `<label>${T('pAge')}</label>
     <div class="row" style="flex-wrap:nowrap"><input type="number" placeholder="${T('from')}" value="${sv('pAgeMin')}" oninput="A.reg('pAgeMin',this.value)"><input type="number" placeholder="${T('to')}" value="${sv('pAgeMax')}" oninput="A.reg('pAgeMax',this.value)"></div>
@@ -361,11 +371,23 @@ function regV() {
       ${s < NSTEP ? `<button class="btn" onclick="A.nextStep()">${T('next')} →</button>` : `<button class="btn" id="reg_send" onclick="A.submitReg()">${T('send')}</button>`}
     </div></div>`;
 }
+// Номер варианта ответа на любом из трёх языков (анкеты заполняют на TR/RU/KY)
+function optIdx(key, val) {
+  if (val == null || val === '') return -1;
+  for (const l of ['ru', 'tr', 'ky']) { const a = (I[l] || {})[key]; if (Array.isArray(a)) { const i = a.indexOf(val); if (i >= 0) return i; } }
+  return -1;
+}
+function pickCountry(i) { reg.cPick = reg.cPick === i ? null : i; render(); }
 function setReg(k, v, rerender) { reg[k] = v; if (rerender) render(); }
 function prevStep() { if (regStep === 1) go('cab'); else { regStep--; render(); window.scrollTo(0, 0); } }
 function nextStep() {
   const r = reg, s = regStep;
-  if (s === 1) { if (!r.age || !r.country || !r.city || !r.contact) return toast(T('req')); if (+r.age < 18) return toast(T('age18')); }
+  if (s === 1) {
+    r.country = r.cPick === 5 ? (r.countryOther || '').trim() : (r.cPick != null ? T('countryO')[r.cPick] : '');
+    if (r.cPick !== 0) r.region = '';
+    if (!r.age || !r.country || !r.city || !r.contact || !r.nation || (r.cPick === 0 && !r.region) || !(r.langs || []).length || !r.interNat) return toast(T('req'));
+    if (+r.age < 18) return toast(T('age18'));
+  }
   if (s === 2 && !r.eduLevel) return toast(T('req'));
   if (s === 3 && (!r.marital || !r.prayer)) return toast(T('req'));
   regStep++; render(); window.scrollTo(0, 0);
@@ -375,7 +397,8 @@ async function submitReg() {
   if (!r.ref || (r.ref === 'other' && (!r.refName || !r.refPhone))) return toast(T('req'));
   const j = a => (a || []).join(', ');
   const ans = [
-    ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Дети', r.kids], ['Языки', j(r.langs)],
+    ['Область', r.region], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', j(r.langs)],
+    ['Другая национальность', r.interNat], ['Дети', r.kids],
     ['Возраст супруга(и)', (r.pAgeMin || r.pAgeMax) ? `${r.pAgeMin || '?'}–${r.pAgeMax || '?'}` : ''], ['Где жить', r.loc], ['Образование супруга(и)', r.pEdu],
     ['Важно', j(r.imp)], ['Когда никах', r.when], ['Язык анкеты', LANG.toUpperCase()]
   ].filter(x => x[1]).map(([k, v]) => ({ k, v: String(v) }));
@@ -446,11 +469,11 @@ function booksV() {
 // ================= Панель команды =================
 function teamV() {
   if (S.role !== 'team') return loginV('team');
-  const tabs = [['cands', 'Анкеты'], ['pros', 'Будущие кандидаты'], ['pairs', 'Пары'], ['refs', 'Рекомендатели'], ['sem', 'Семинары'], ['books', 'Книги'], ['invite', 'Пригласить'], ...(S.me.admin ? [['admin', '⚙️ Админ']] : [])];
+  const tabs = [['cands', 'Анкеты'], ['pros', 'Будущие кандидаты'], ['match', '🤖 Подбор'], ['pairs', 'Пары'], ['refs', 'Рекомендатели'], ['sem', 'Семинары'], ['books', 'Книги'], ['invite', 'Пригласить'], ...(S.me.admin ? [['admin', '⚙️ Админ']] : [])];
   if (tab === 'admin' && !S.me.admin) tab = 'cands';
   const bar = `<div class="tabs">${tabs.map(([k, t]) => `<button class="tab ${tab === k ? 'on' : ''}" onclick="A.tab('${k}')">${t}</button>`).join('')}</div>`;
   const seedNote = (!S.books.length && !S.seminars.length) ? `<div class="card note">База пока пустая. <button class="btn small" onclick="A.seed()">Заполнить стартовыми данными</button><br><span class="mini">Добавит книги, семинары и список «Будущие кандидаты». Это нужно сделать один раз.</span></div>` : '';
-  const body = { cands: candsTV, pros: prosV, pairs: pairsV, refs: refsV, sem: semTeamV, books: booksTeamV, invite: inviteV, admin: adminV }[tab]();
+  const body = { cands: candsTV, pros: prosV, match: matchV, pairs: pairsV, refs: refsV, sem: semTeamV, books: booksTeamV, invite: inviteV, admin: adminV }[tab]();
   return seedNote + bar + body;
 }
 function candsTV() {
@@ -488,7 +511,7 @@ function candV(c) {
   return `<div class="card"><button class="back" onclick="A.open(null)">← Все анкеты</button>
     <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(c.name)} ${esc(c.surname || '')}, ${esc(c.age)}</h2><span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span></div>
     <dl class="kv" style="margin-top:12px">
-      ${row('Пол', c.g === 'm' ? 'Брат' : 'Сестра')}${row('Где живёт', [c.city, c.country].filter(Boolean).join(', '))}${row('Телефон', c.contact)}${row('Email', c.email)}
+      ${row('Пол', c.g === 'm' ? 'Брат' : 'Сестра')}${row('Где живёт', [c.city, (c.form || {}).region, c.country].filter(Boolean).join(', '))}${row('Телефон', c.contact)}${row('Email', c.email)}
       ${row('Образование', c.edu)}${row('Работа', c.work)}${row('Положение', c.marital)}${row('Практика', c.practice)}${row('О себе', c.about)}${row('Ищет', c.want)}
       ${(c.ans || []).map(a => row(a.k, a.v)).join('')}${row('Анкета подана', fmtDate(c.submittedAt))}
     </dl></div>
@@ -510,6 +533,92 @@ async function addNote(id) {
 // ---------- Пары ----------
 const prof = c => ({ name: c.name || '', age: c.age || '', city: c.city || '', country: c.country || '', edu: c.edu || '', work: c.work || '', practice: c.practice || '', about: c.about || '', want: c.want || '' });
 const contactOf = c => ({ name: c.name || '', surname: c.surname || '', phone: c.contact || '', email: c.email || '' });
+// ================= Подбор пар (автоматический) =================
+// Сравнивает анкеты братьев и сестёр и считает совместимость от 0 до 100.
+// Всё считается прямо в браузере команды — анкеты никуда не отправляются.
+const MATCH_ST = ['new', 'check', 'ok'];
+const low = v => String(v || '').trim().toLowerCase();
+function scorePair(m, f) {
+  const a = m.form || {}, b = f.form || {}, why = [], warn = [];
+  let sc = 0;
+  // Языки: нужен хотя бы один общий
+  const la = (a.langs || []).map(x => optIdx('langsO', x)).filter(i => i >= 0), lb = (b.langs || []).map(x => optIdx('langsO', x)).filter(i => i >= 0);
+  if (la.length && lb.length) {
+    const common = la.filter(i => lb.includes(i));
+    if (!common.length) return null;
+    sc += 5; why.push('Общий язык: ' + common.map(i => I.ru.langsO[i]).join(', '));
+  } else warn.push('Не указаны языки');
+  // Национальность
+  const na = low(a.nation), nb = low(b.nation);
+  if (na && nb && na !== nb) {
+    const ia = optIdx('interNatO', a.interNat), ib = optIdx('interNatO', b.interNat);
+    if (ia === 1 || ib === 1) return null;
+    if (ia === 2 || ib === 2) warn.push('Разные национальности, кто-то ответил «возможно»');
+    else why.push('Разные национальности — оба готовы');
+  } else if (na && na === nb) { sc += 5; why.push('Одна национальность'); }
+  else sc += 3;
+  // Возраст: каждый в желаемом диапазоне другого
+  const ageFit = (who, pref) => {
+    const min = +pref.pAgeMin || 0, max = +pref.pAgeMax || 99, x = +who.age || 0;
+    if (!x) return 7;
+    if (x >= min && x <= max) return 15;
+    if (x >= min - 2 && x <= max + 2) return 6;
+    return -1;
+  };
+  const fa = ageFit(f, a), fb2 = ageFit(m, b);
+  if (fa < 0 || fb2 < 0) return null;
+  sc += fa + fb2;
+  if (fa === 15 && fb2 === 15) why.push('Возраст подходит обоим'); else warn.push('Возраст чуть вне желаемого');
+  // Где жить
+  const sameCountry = optIdx('countryO', m.country) >= 0 ? optIdx('countryO', m.country) === optIdx('countryO', f.country) : low(m.country) === low(f.country);
+  const sameCity = sameCountry && low(m.city) === low(f.city);
+  const locFit = pref => { const i = optIdx('locO', pref.loc); if (i === 2 || i === 3 || i < 0) return 10; if (i === 1) return sameCountry ? 10 : 0; return sameCity ? 10 : (sameCountry ? 4 : 0); };
+  const l1 = locFit(a), l2 = locFit(b); sc += l1 + l2;
+  if (sameCity) why.push('Один город: ' + (m.city || '')); else if (sameCountry) why.push('Одна страна: ' + (m.country || ''));
+  if (l1 === 0 || l2 === 0) warn.push('Кто-то хочет супруга из своего города/страны');
+  // Религиозная практика
+  const pa = optIdx('prayerO', a.prayer), pb = optIdx('prayerO', b.prayer);
+  if (pa >= 0 && pb >= 0) { const d = Math.abs(pa - pb); sc += d === 0 ? 15 : d === 1 ? 8 : 0; if (d === 0) why.push('Одинаково читают намаз'); if (d === 2) warn.push('Разный уровень практики (намаз)'); }
+  else sc += 7;
+  const qa = optIdx('quranO', a.quran), qb = optIdx('quranO', b.quran); if (qa >= 0 && qa === qb) sc += 5;
+  // Образование
+  const eduOk = (pref, other) => { const i = optIdx('pEduO', pref.pEdu); const e = optIdx('edu', other.eduLevel); if (i === 2) return e >= 2 && e <= 4 ? 5 : 0; return 5; };
+  const e1 = eduOk(a, b), e2 = eduOk(b, a); sc += e1 + e2; if (!e1 || !e2) warn.push('Не совпадает желаемое образование');
+  // Когда никах
+  const wa = optIdx('whenO', a.when), wb = optIdx('whenO', b.when);
+  if (wa >= 0 && wb >= 0) { const d = Math.abs(wa - wb); sc += d === 0 ? 10 : d === 1 ? 5 : 0; if (d === 0) why.push('Одинаковые планы по срокам никаха'); if (d === 2) warn.push('Разные сроки никаха'); }
+  else sc += 5;
+  // Семейное положение
+  const ma = optIdx('maritalM', a.marital) >= 0 ? optIdx('maritalM', a.marital) : optIdx('maritalF', a.marital);
+  const mb = optIdx('maritalF', b.marital) >= 0 ? optIdx('maritalF', b.marital) : optIdx('maritalM', b.marital);
+  if (ma >= 0 && mb >= 0 && (ma === 0) === (mb === 0)) sc += 5; else if (ma >= 0 && mb >= 0) warn.push('Разное семейное положение');
+  return { score: Math.max(0, Math.min(100, Math.round(sc))), why, warn };
+}
+let matchShowAll = false;
+function matchV() {
+  const teamIds = new Set(S.team.map(t => t.id));
+  const pool = S.cands.filter(c => MATCH_ST.includes(c.status) && !teamIds.has(c.id));
+  const men = pool.filter(c => c.g === 'm'), women = pool.filter(c => c.g === 'f');
+  const paired = new Set(S.pairs.map(p => p.m + '|' + p.f));
+  const res = [];
+  for (const m of men) for (const f of women) { if (paired.has(m.id + '|' + f.id)) continue; const r = scorePair(m, f); if (r) res.push({ m, f, ...r }); }
+  res.sort((x, y) => y.score - x.score);
+  const list = matchShowAll ? res : res.filter(r => r.score >= 50).slice(0, 30);
+  const who = c => `<b>${esc((c.name + ' ' + (c.surname || '')).trim())}</b>, ${esc(c.age)} · ${esc([c.city, c.country].filter(Boolean).join(', '))} <span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span>
+    <button class="btn small ghost" style="margin-left:6px" onclick="A.matchOpen('${c.id}')">Анкета</button>`;
+  return `<div class="card"><h3>🤖 Подбор пар</h3>
+    <p class="mini muted">Система сравнивает анкеты (возраст, город, намаз, языки, национальность, образование, сроки) и показывает самые подходящие пары. Это только подсказка: откройте анкеты, обсудите с командой и решите сами. Анкеты никуда не отправляются — всё считается на этой странице.</p>
+    <p class="mini">Братьев: <b>${men.length}</b> · Сестёр: <b>${women.length}</b> · Подходящих вариантов: <b>${res.length}</b></p>
+    <label class="mini" style="display:flex;gap:8px;align-items:center;font-weight:400;cursor:pointer"><input type="checkbox" style="width:auto;margin:0" ${matchShowAll ? 'checked' : ''} onchange="A.matchAll(this.checked)"> Показать все варианты, даже слабые</label></div>
+  ${list.length ? list.map(r => `<div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center"><span class="pill ${r.score >= 75 ? 'p-ok' : r.score >= 55 ? 'p-check' : 'p-new'}" style="font-size:15px">${r.score}% совместимость</span></div>
+    <div style="margin-top:10px">👨 ${who(r.m)}</div><div style="margin-top:6px">🧕 ${who(r.f)}</div>
+    ${r.why.length ? `<p class="mini" style="margin:10px 0 0;color:var(--green,#4a7a4a)">✓ ${r.why.map(esc).join(' · ')}</p>` : ''}
+    ${r.warn.length ? `<p class="mini" style="margin:4px 0 0;color:var(--red)">! ${r.warn.map(esc).join(' · ')}</p>` : ''}
+    <div class="row" style="margin-top:12px">${r.m.status === 'ok' && r.f.status === 'ok' ? `<button class="btn small gold" onclick="A.matchPair('${r.m.id}','${r.f.id}')">Предложить эту пару</button>` : '<span class="mini muted">Чтобы предложить пару, сначала одобрите обе анкеты.</span>'}</div>
+  </div>`).join('') : `<div class="card"><p class="muted">${pool.length ? 'Пока нет подходящих пар. Попробуйте «Показать все варианты».' : 'Пока нет анкет для подбора.'}</p></div>`}`;
+}
+
 function pairsV() {
   const okM = S.cands.filter(c => c.g === 'm' && c.status === 'ok'), okF = S.cands.filter(c => c.g === 'f' && c.status === 'ok');
   const opt = (arr, k) => `<option value="">— выбрать —</option>` + arr.map(c => `<option value="${c.id}" ${pairDraft[k] === c.id ? 'selected' : ''}>${esc(c.name)} ${esc(c.surname || '')}, ${esc(c.age)} · ${esc(c.city)}</option>`).join('');
@@ -784,6 +893,7 @@ window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
+  country: pickCountry, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
