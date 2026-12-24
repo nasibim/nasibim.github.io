@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224d';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224d';
-import { I } from './i18n.js?v=20261224d';
+import * as fb from './fb.js?v=20261224f';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224f';
+import { I } from './i18n.js?v=20261224f';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -340,12 +340,13 @@ function regV() {
   let body = '';
   if (s === 1) {
     const cs = T('countryO'), star = ' <span style="color:var(--red)">*</span>';
-    body = `<div class="grid2">${inp('age', T('age'), 'number', '', true, 3)}${inp('height', T('height'), 'number', '170', false, 3)}</div>
+    body = `${birthV()}
+    ${inp('height', T('height'), 'number', '170', false, 3)}
     <label>${T('country')}${star}</label><div class="chips">${cs.map((o, i) => `<button type="button" class="chip ${reg.cPick === i ? 'on' : ''}" onclick="A.country(${i})">${esc(o)}</button>`).join('')}</div>
     ${reg.cPick === 5 ? inp('countryOther', T('countryOther'), 'text', '', true, 60) : ''}
     ${reg.cPick === 0 ? C('region', 'regionO', false, 'region', true) : ''}
     ${reg.cPick === 1 ? `<label>${T('state')}${star}</label><select onchange="A.reg('region',this.value)"><option value="">${T('choose')}</option>${US_STATES.map(x => `<option ${reg.region === x ? 'selected' : ''}>${x}</option>`).join('')}</select>` : ''}
-    <div class="grid2">${inp('city', T('city'), 'text', '', true, 60)}${inp('contact', T('phone'), 'tel', '+', true, 30)}</div>
+    <div class="grid2">${inp('city', reg.cPick === 0 ? T('cityKG') : T('city'), 'text', '', true, 60)}${inp('contact', T('phone'), 'tel', '+', true, 30)}</div>
     ${C('move', 'moveO', false, 'move', true)}
     ${inp('nation', T('nation'), 'text', '', true, 60)}
     ${C('langs', 'langsO', true, 'langs', true)}
@@ -396,6 +397,35 @@ function pickCountry(i) { const n = reg.cPick === i ? null : i; if (n !== reg.cP
 function ta(k, label, req = false, max = 800) {
   return `<label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea>`;
 }
+// ---------- Дата рождения: год и месяц из списка, день — в календаре ----------
+function ageFrom(b) {
+  if (!b) return 0; const [y, m, d] = b.split('-').map(Number), n = new Date();
+  let a = n.getFullYear() - y; if (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d)) a--; return a;
+}
+function birthV() {
+  const [by, bm, bd] = (reg.birth || '').split('-').map(Number);
+  const y = reg.bY || by || '', m = reg.bM || bm || '';
+  const now = new Date().getFullYear(), years = []; for (let i = now - 18; i >= now - 75; i--) years.push(i);
+  let cal = '';
+  if (y && m) {
+    const first = (new Date(y, m - 1, 1).getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
+    cal = `<div class="cal">${T('wd').map(w => `<span class="wd">${w}</span>`).join('')}${'<span></span>'.repeat(first)}${Array.from({ length: days }, (_, i) => i + 1).map(d => `<button type="button" class="${by === +y && bm === +m && bd === d ? 'on' : ''}" onclick="A.bDay(${d})">${d}</button>`).join('')}</div>`;
+  }
+  const chosen = reg.birth ? `<p class="mini" style="margin:8px 0 0">✓ ${bd} ${T('months')[bm - 1]} ${by} · ${ageFrom(reg.birth)} ${T('ageY')}</p>` : (y && m ? `<p class="mini muted" style="margin:6px 0 0">${T('pickDay')}</p>` : '');
+  return `<label>${T('birth')} <span style="color:var(--red)">*</span></label>
+    <div class="bd-row"><select onchange="A.bSet('bY',this.value)"><option value="">${T('year')}</option>${years.map(v => `<option ${+y === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <select onchange="A.bSet('bM',this.value)"><option value="">${T('month')}</option>${T('months').map((v, i) => `<option value="${i + 1}" ${+m === i + 1 ? 'selected' : ''}>${v}</option>`).join('')}</select></div>${cal}${chosen}`;
+}
+function bSet(k, v) {
+  const [by, bm] = (reg.birth || '').split('-').map(Number);
+  reg.bY = reg.bY || by || ''; reg.bM = reg.bM || bm || '';
+  reg[k] = +v || ''; reg.birth = ''; render();
+}
+function bDay(d) {
+  const [by, bm] = (reg.birth || '').split('-').map(Number);
+  const y = reg.bY || by, m = reg.bM || bm;
+  reg.birth = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; reg.bY = y; reg.bM = m; render();
+}
 function setReg(k, v, rerender) { reg[k] = v; if (rerender) render(); }
 function prevStep() { if (regStep === 1) go('cab'); else { regStep--; render(); window.scrollTo(0, 0); } }
 function nextStep() {
@@ -403,7 +433,8 @@ function nextStep() {
   if (s === 1) {
     r.country = r.cPick === 5 ? (r.countryOther || '').trim() : (r.cPick != null ? T('countryO')[r.cPick] : '');
     if (r.cPick !== 0 && r.cPick !== 1) r.region = '';
-    if (!r.age || !r.country || !r.city || !r.contact || !r.nation || ((r.cPick === 0 || r.cPick === 1) && !r.region) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
+    r.age = r.birth ? String(ageFrom(r.birth)) : '';
+    if (!r.birth || !r.country || !r.city || !r.contact || !r.nation || ((r.cPick === 0 || r.cPick === 1) && !r.region) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
     if (+r.age < 18) return toast(T('age18'));
   }
   if (s === 2) {
@@ -421,7 +452,7 @@ async function submitReg() {
   if (!r.ref || (r.ref === 'other' && (!r.refName || !r.refPhone))) return toast(T('req'));
   const j = a => (a || []).join(', ');
   const ans = [
-    [r.cPick === 1 ? 'Штат' : 'Область', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
+    ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], [r.cPick === 1 ? 'Штат' : 'Область', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
     ['Университет', [r.uni, r.uniMajor, r.uniYear, r.uniSt].filter(Boolean).join(', ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', j(r.langs)],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo], ['Братьев и сестёр', r.siblings], ['О семье', r.familyInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community],
@@ -939,7 +970,7 @@ window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
-  country: pickCountry, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
+  bSet, bDay, country: pickCountry, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,

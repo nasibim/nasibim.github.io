@@ -171,3 +171,9 @@ textarea{min-height:80px;resize:vertical}
   .cwrap{width:110px;flex:none}.cover{height:160px}
 }
 @media(max-width:480px){.hero h1{font-size:26px}.h-tag{font-size:16px;max-width:300px}}
+
+.bd-row{display:flex;gap:8px}.bd-row select{flex:1}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.cal .wd{font:600 11px Inter,sans-serif;color:var(--muted,#8a7a6a);text-align:center;padding:2px 0}
+.cal button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 0;font:500 14px Inter,sans-serif;color:var(--ink);cursor:pointer}
+.cal button.on{background:var(--brown);border-color:var(--brown);color:#fff}
