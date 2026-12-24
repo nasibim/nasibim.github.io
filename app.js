@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224i';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224i';
-import { I } from './i18n.js?v=20261224i';
+import * as fb from './fb.js?v=20261224j';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224j';
+import { I } from './i18n.js?v=20261224j';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -356,6 +356,7 @@ function regV() {
     ${C('move', 'moveO', false, 'move', true)}
     ${inp('contact', T('phone'), 'tel', '+', true, 30)}
     ${C('langs', 'langsO', true, 'langs', true)}
+    ${(reg.langs || []).some(x => optIdx('langsO', x) === 8) ? inp('langsOther', T('langsOther'), 'text', '', true, 120) : ''}
     ${C('interNat', 'interNatO', false, 'interNat', true)}`;
   }
   if (s === 2) body = `${C('eduLevel', 'edu', false, 'eduLevel', true)}
@@ -442,6 +443,9 @@ function nextStep() {
     r.age = r.birth ? String(ageFrom(r.birth)) : '';
     r.bCountry = r.bcPick === 5 ? (r.bCountryOther || '').trim() : (r.bcPick != null ? T('countryO')[r.bcPick] : '');
     r.nation = r.nPick === 8 ? (r.nationOther || '').trim() : (r.nPick != null ? T('nationO')[r.nPick] : '');
+    const otherLang = (r.langs || []).some(x => optIdx('langsO', x) === 8);
+    if (otherLang && !(r.langsOther || '').trim()) return toast(T('req'));
+    if (!otherLang) r.langsOther = '';
     if (!r.birth || !r.bCountry || !r.country || !r.city || !r.contact || !r.nation || ((r.cPick === 0 || r.cPick === 1) && !r.region) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
     if (+r.age < 18) return toast(T('age18'));
   }
@@ -461,7 +465,7 @@ async function submitReg() {
   const j = a => (a || []).join(', ');
   const ans = [
     ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', r.bCountry], [r.cPick === 1 ? 'Штат' : 'Область', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
-    ['Университет', [r.uni, r.uniMajor, r.uniYear, r.uniSt].filter(Boolean).join(', ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', j(r.langs)],
+    ['Университет', [r.uni, r.uniMajor, r.uniYear, r.uniSt].filter(Boolean).join(', ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== 8)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo], ['Братьев и сестёр', r.siblings], ['О семье', r.familyInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community],
     ['Хобби', r.hobbies], ['Курит / алкоголь', r.smoke], ['Здоровье', r.health], ['Дополнительно', r.extra],
@@ -609,12 +613,14 @@ function scorePair(m, f) {
   const a = m.form || {}, b = f.form || {}, why = [], warn = [];
   let sc = 0;
   // Языки: нужен хотя бы один общий
-  const la = (a.langs || []).map(x => optIdx('langsO', x)).filter(i => i >= 0), lb = (b.langs || []).map(x => optIdx('langsO', x)).filter(i => i >= 0);
+  const langSet = x => [...(x.langs || []).map(v => optIdx('langsO', v)).filter(i => i >= 0 && i !== 8).map(i => I.ru.langsO[i]),
+    ...String(x.langsOther || '').split(/[,;]/).map(v => v.trim()).filter(Boolean)];
+  const la = langSet(a), lb = langSet(b);
   if (la.length && lb.length) {
-    const common = la.filter(i => lb.includes(i));
+    const common = la.filter(v => lb.some(w => low(w) === low(v)));
     if (!common.length) return null;
     sc += common.length >= 3 ? 10 : common.length === 2 ? 8 : 4;
-    why.push((common.length > 1 ? 'Общие языки: ' : 'Общий язык: ') + common.map(i => I.ru.langsO[i]).join(', '));
+    why.push((common.length > 1 ? 'Общие языки: ' : 'Общий язык: ') + common.join(', '));
     // «Общий язык» отмечен как важный, а общий язык только один
     const impLang = x => (x.imp || []).some(v => optIdx('impO', v) === 5);
     if (common.length === 1 && (impLang(a) || impLang(b))) { sc -= 4; warn.push('Для кого-то важен общий язык, а общий только один'); }
