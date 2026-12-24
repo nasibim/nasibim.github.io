@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224b';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224b';
-import { I } from './i18n.js?v=20261224b';
+import * as fb from './fb.js?v=20261224c';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224c';
+import { I } from './i18n.js?v=20261224c';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -559,7 +559,12 @@ function scorePair(m, f) {
   if (la.length && lb.length) {
     const common = la.filter(i => lb.includes(i));
     if (!common.length) return null;
-    sc += 5; why.push('Общий язык: ' + common.map(i => I.ru.langsO[i]).join(', '));
+    sc += common.length >= 3 ? 10 : common.length === 2 ? 8 : 4;
+    why.push((common.length > 1 ? 'Общие языки: ' : 'Общий язык: ') + common.map(i => I.ru.langsO[i]).join(', '));
+    // «Общий язык» отмечен как важный, а общий язык только один
+    const impLang = x => (x.imp || []).some(v => optIdx('impO', v) === 5);
+    if (common.length === 1 && (impLang(a) || impLang(b))) { sc -= 4; warn.push('Для кого-то важен общий язык, а общий только один'); }
+    if (common.length >= 2 && (impLang(a) || impLang(b))) sc += 2;
   } else warn.push('Не указаны языки');
   // Национальность
   const na = low(a.nation), nb = low(b.nation);
@@ -625,7 +630,7 @@ function matchV() {
   const who = c => `<b>${esc((c.name + ' ' + (c.surname || '')).trim())}</b>, ${esc(c.age)} · ${esc([c.city, c.country].filter(Boolean).join(', '))} <span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span>
     <button class="btn small ghost" style="margin-left:6px" onclick="A.matchOpen('${c.id}')">Анкета</button>`;
   return `<div class="card"><h3>🤖 Подбор пар</h3>
-    <p class="mini muted">Система сравнивает анкеты (возраст, город, намаз, языки, национальность, образование, сроки) и показывает самые подходящие пары. Это только подсказка: откройте анкеты, обсудите с командой и решите сами. Анкеты никуда не отправляются — всё считается на этой странице.</p>
+    <p class="mini muted">Система сравнивает анкеты (возраст, город, намаз, языки, национальность, образование, сроки) и показывает самые подходящие пары. Чем больше общих языков, тем выше совместимость; без общего языка пару не предложит. Это только подсказка: откройте анкеты, обсудите с командой и решите сами. Анкеты никуда не отправляются — всё считается на этой странице.</p>
     <p class="mini">Братьев: <b>${men.length}</b> · Сестёр: <b>${women.length}</b> · Подходящих вариантов: <b>${res.length}</b></p>
     <label class="mini" style="display:flex;gap:8px;align-items:center;font-weight:400;cursor:pointer"><input type="checkbox" style="width:auto;margin:0" ${matchShowAll ? 'checked' : ''} onchange="A.matchAll(this.checked)"> Показать все варианты, даже слабые</label></div>
   ${list.length ? list.map(r => `<div class="card">
