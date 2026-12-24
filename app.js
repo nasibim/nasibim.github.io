@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224m';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224m';
-import { I } from './i18n.js?v=20261224m';
+import * as fb from './fb.js?v=20261224n';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224n';
+import { I } from './i18n.js?v=20261224n';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -307,7 +307,7 @@ function startReg() {
   reg = S.cand.form ? JSON.parse(JSON.stringify(S.cand.form)) : { traits: [], langs: [], imp: [] };
   reg.g = S.cand.g;
   if (reg.country && reg.cPick == null) { const i = optIdx('countryO', reg.country); if (i >= 0 && i < 5) reg.cPick = i; else { reg.cPick = 5; reg.countryOther = reg.country; } }
-  if (reg.bCountry && reg.bcPick == null) { const i = optIdx('countryO', reg.bCountry); if (i >= 0 && i < 5) reg.bcPick = i; else { reg.bcPick = 5; reg.bCountryOther = reg.bCountry; } }
+  if (reg.bCountry && !reg.bcCode) { const i = optIdx('countryO', reg.bCountry); const c = Object.keys(CODE_IDX).find(k => CODE_IDX[k] === i); if (c) reg.bcCode = c; else reg.bcCode = WORLD.find(k => ['ru', 'tr', 'ky', 'en'].some(l => { try { return new Intl.DisplayNames([l], { type: 'region' }).of(k) === reg.bCountry; } catch (e) { return false; } })) || null; }
   if (reg.nation && reg.nPick == null) { const i = optIdx('nationO', reg.nation); if (i >= 0 && i < 8) reg.nPick = i; else { reg.nPick = 8; reg.nationOther = reg.nation; } }
   regStep = 1; go('reg');
 }
@@ -345,8 +345,8 @@ function regV() {
     body = `${birthV()}
     ${inp('height', T('height'), 'number', '170', false, 3)}
     ${inp('contact', T('phone'), 'tel', '+', true, 30)}
-    <label>${T('bCountry')}${star}</label>${idxSel(cs, reg.bcPick, 'A.bCountry')}
-    ${reg.bcPick === 5 ? inp('bCountryOther', T('countryOther'), 'text', '', true, 60) : regionSel('bRegion', reg.bcPick)}
+    <label>${T('bCountry')}${star}</label>${bcSel()}
+    ${reg.bcCode in CODE_IDX ? regionSel('bRegion', CODE_IDX[reg.bcCode]) : ''}
     <label>${T('liveCountry')}${star}</label>${idxSel(cs, reg.cPick, 'A.country')}
     ${reg.cPick === 5 ? inp('countryOther', T('countryOther'), 'text', '', true, 60) + inp('city', T('city'), 'text', '', true, 60) : regionSel('region', reg.cPick)}
     <label>${T('nation')}${star}</label>${idxSel(T('nationO'), reg.nPick, 'A.nat')}
@@ -407,6 +407,19 @@ function regionSel(field, ci) {
   const list = regList(ci); if (!list) return '';
   return `<label>${regLabel(ci)} <span style="color:var(--red)">*</span></label><select onchange="A.reg('${field}',this.value)"><option value="">${T('choose')}</option>${list.map(x => `<option ${reg[field] === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
 }
+// ---------- Страна рождения: все страны мира, основные сверху ----------
+const WORLD = ['AF','AL','DZ','AD','AO','AG','AR','AM','AU','AT','AZ','BS','BH','BD','BB','BY','BE','BZ','BJ','BT','BO','BA','BW','BR','BN','BG','BF','BI','KH','CM','CA','CV','CF','TD','CL','CN','CO','KM','CG','CD','CR','CI','HR','CU','CY','CZ','DK','DJ','DM','DO','EC','EG','SV','GQ','ER','EE','SZ','ET','FJ','FI','FR','GA','GM','GE','DE','GH','GR','GD','GT','GN','GW','GY','HT','HN','HU','IS','IN','ID','IR','IQ','IE','IL','IT','JM','JP','JO','KZ','KE','KI','XK','KW','KG','LA','LV','LB','LS','LR','LY','LI','LT','LU','MG','MW','MY','MV','ML','MT','MH','MR','MU','MX','FM','MD','MC','MN','ME','MA','MZ','MM','NA','NR','NP','NL','NZ','NI','NE','NG','KP','MK','NO','OM','PK','PW','PS','PA','PG','PY','PE','PH','PL','PT','QA','RO','RU','RW','KN','LC','VC','WS','SM','ST','SA','SN','RS','SC','SL','SG','SK','SI','SB','SO','ZA','KR','SS','ES','LK','SD','SR','SE','CH','SY','TW','TJ','TZ','TH','TL','TG','TO','TT','TN','TR','TM','TV','UG','UA','AE','GB','US','UY','UZ','VU','VA','VE','VN','YE','ZM','ZW'];
+const TOP_BC = ['KG', 'KZ', 'TR', 'RU'];
+const CODE_IDX = { KG: 0, US: 1, KZ: 2, TR: 3, RU: 4 };
+function cName(code) {
+  if (code in CODE_IDX) return T('countryO')[CODE_IDX[code]];
+  try { return new Intl.DisplayNames([LANG === 'ky' ? 'ky' : LANG, 'ru'], { type: 'region' }).of(code) || code; } catch (e) { return code; }
+}
+function bcSel() {
+  const rest = WORLD.filter(c => !TOP_BC.includes(c)).map(c => [c, cName(c)]).sort((a, b) => a[1].localeCompare(b[1], LANG));
+  const o = ([c, n]) => `<option value="${c}" ${reg.bcCode === c ? 'selected' : ''}>${esc(n)}</option>`;
+  return `<select onchange="A.bCountry(this.value)"><option value="">${T('choose')}</option>${TOP_BC.map(c => o([c, cName(c)])).join('')}<option disabled>──────────</option>${rest.map(o).join('')}</select>`;
+}
 // Выпадающий список по номеру варианта
 function idxSel(opts, cur, fn) {
   return `<select onchange="${fn}(this.value === '' ? null : +this.value)"><option value="">${T('choose')}</option>${opts.map((o, i) => `<option value="${i}" ${cur === i ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
@@ -460,14 +473,14 @@ function nextStep() {
   if (s === 1) {
     r.country = r.cPick === 5 ? (r.countryOther || '').trim() : (r.cPick != null ? T('countryO')[r.cPick] : '');
     if (r.cPick === 5 || r.cPick == null) r.region = ''; else r.city = r.region || '';
-    if (r.bcPick === 5 || r.bcPick == null) r.bRegion = '';
+    if (!(r.bcCode in CODE_IDX)) r.bRegion = '';
     r.age = r.birth ? String(ageFrom(r.birth)) : '';
-    r.bCountry = r.bcPick === 5 ? (r.bCountryOther || '').trim() : (r.bcPick != null ? T('countryO')[r.bcPick] : '');
+    r.bCountry = r.bcCode ? cName(r.bcCode) : '';
     r.nation = r.nPick === 8 ? (r.nationOther || '').trim() : (r.nPick != null ? T('nationO')[r.nPick] : '');
     const otherLang = (r.langs || []).some(x => optIdx('langsO', x) === 8);
     if (otherLang && !(r.langsOther || '').trim()) return toast(T('req'));
     if (!otherLang) r.langsOther = '';
-    if (!r.birth || !r.bCountry || !r.country || !r.city || !r.contact || !r.nation || (r.cPick != null && r.cPick < 5 && !r.region) || (r.bcPick != null && r.bcPick < 5 && !r.bRegion) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
+    if (!r.birth || !r.bCountry || !r.country || !r.city || !r.contact || !r.nation || (r.cPick != null && r.cPick < 5 && !r.region) || (r.bcCode in CODE_IDX && !r.bRegion) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
     if (+r.age < 18) return toast(T('age18'));
   }
   if (s === 2) {
@@ -1006,7 +1019,7 @@ window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
-  bSet, bDay, country: pickCountry, nat: i => { reg.nPick = i; render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: i => { if (i !== reg.bcPick) reg.bRegion = ''; reg.bcPick = i; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
+  bSet, bDay, country: pickCountry, nat: i => { reg.nPick = i; render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
