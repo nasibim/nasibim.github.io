@@ -185,3 +185,5 @@ textarea{min-height:80px;resize:vertical}
 .msel-list{margin-top:6px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:4px 0;box-shadow:0 6px 20px rgba(60,40,20,.08)}
 .msel-item{display:flex;align-items:center;gap:10px;padding:10px 14px;font:400 15px Inter,sans-serif;margin:0;cursor:pointer}
 .msel-item input{width:18px;height:18px;margin:0;accent-color:var(--brown)}
+.about p{font-size:16px;line-height:1.7;margin:0 0 14px}
+.about .ref{color:var(--brown);font-size:14px;white-space:nowrap}

@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224o';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224o';
-import { I } from './i18n.js?v=20261224o';
+import * as fb from './fb.js?v=20261224p';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224p';
+import { I } from './i18n.js?v=20261224p';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -103,7 +103,7 @@ function render() {
   $('#langbox').innerHTML = pub ? `<div class="lang">${['tr', 'ru', 'ky'].map(l => `<button class="${LANG === l ? 'on' : ''}" onclick="A.setLang('${l}')">${l.toUpperCase()}</button>`).join('')}</div>` : '';
   const isCand = S.role === 'cand';
   $('#nav').innerHTML = pub ? [
-    ['home', T('home')], ['sem', T('sem')], ['books', T('books')],
+    ['home', T('home')], ['about', T('aboutNav')], ['sem', T('sem')], ['books', T('books')],
     isCand ? ['cab', T('cab')] : ['clogin', T('clogin')], ['contact', T('contacts')], ...(isCand ? [] : [['login', T('tlogin')]])
   ].map(([v, t]) => `<a onclick="A.go('${v}')" class="${view === v ? 'on' : ''}">${t}</a>`).join('') : '';
   $('#authbox').innerHTML = (pub && !S.user) ? `<button class="btn small pill-out" onclick="A.go('clogin')">${T('signin')}</button>` : '';
@@ -115,7 +115,7 @@ function render() {
   $('#foot').innerHTML = `<div>${L('contact')} <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></div>` + (pub ? `<div class="foot-links"><a onclick="A.go('terms')">${T('termsF')}</a><a onclick="A.go('terms')">${T('privF')}</a><a onclick="A.go('contact')">${T('contacts')}</a></div><div class="foot-copy">© ${new Date().getFullYear()} Nasibim. ${T('rights')}</div>` : '');
   document.documentElement.lang = LANG;
   document.body.dataset.view = view;
-  const views = { home: homeV, sem: semV, books: booksV, contact: contactV, terms: termsV, clogin: () => loginV('cand'), login: () => loginV('team'), signup: signupV, cab: cabV, reg: regV, team: teamV };
+  const views = { home: homeV, about: aboutV, sem: semV, books: booksV, contact: contactV, terms: termsV, clogin: () => loginV('cand'), login: () => loginV('team'), signup: signupV, cab: cabV, reg: regV, team: teamV };
   let html;
   if (!S.booted && ['cab', 'reg', 'team'].includes(view)) html = `<p class="loading">${T('loading')}</p>`;
   else html = (views[view] || homeV)();
@@ -155,6 +155,12 @@ function homeV() {
 }
 function apply() { if (S.role === 'cand') { cabTab = 'app'; go('cab'); } else go('signup'); }
 
+function aboutV() {
+  return `<div class="card about" style="max-width:680px;margin:0 auto"><button class="back" style="display:block" onclick="A.go('home')">← ${T('back')}</button>
+    <div class="orn"><span></span>✦<span></span></div><h2 class="center">${T('aboutH')}</h2>
+    ${T('aboutP').map(p => `<p>${p}</p>`).join('')}
+    <div class="center" style="margin-top:18px"><button class="btn h-cta" onclick="A.apply()">${T('apply')}</button></div></div>`;
+}
 function contactV() {
   return `<div class="card center" style="max-width:520px;margin:0 auto"><button class="back" style="display:block" onclick="A.go('home')">← ${T('back')}</button>
     <div style="font-size:34px">✉️</div><h2>${T('qT')}</h2><p class="muted">${T('qP')}</p>
