@@ -211,7 +211,7 @@ function signupV() {
     <label>${T('gender')}</label>
     <div class="grid2" style="grid-template-columns:1fr 1fr"><button type="button" class="choice center ${su.g === 'm' ? 'on' : ''}" onclick="A.su('g','m',1)">${T('man')}</button>
     <button type="button" class="choice center ${su.g === 'f' ? 'on' : ''}" onclick="A.su('g','f',1)">${T('woman')}</button></div>
-    <label>${T('email')}</label><input type="email" value="${v('email')}" placeholder="ornek@email.com" oninput="A.su('email',this.value)" autocomplete="email">
+    <label>${T('email')}</label><input type="email" value="${v('email')}" placeholder="example@gmail.com" oninput="A.su('email',this.value)" autocomplete="email">
     <label>${T('pass')}</label><input type="password" value="${v('pass')}" oninput="A.su('pass',this.value)" autocomplete="new-password">
     <p class="mini muted" style="margin:4px 0 0">${T('passRule')}</p>
     <label>${T('pass2')}</label><input type="password" value="${v('pass2')}" oninput="A.su('pass2',this.value)" autocomplete="new-password">
