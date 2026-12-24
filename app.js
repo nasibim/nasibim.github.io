@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224l';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224l';
-import { I } from './i18n.js?v=20261224l';
+import * as fb from './fb.js?v=20261224m';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224m';
+import { I } from './i18n.js?v=20261224m';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -344,6 +344,7 @@ function regV() {
     const cs = T('countryO'), star = ' <span style="color:var(--red)">*</span>';
     body = `${birthV()}
     ${inp('height', T('height'), 'number', '170', false, 3)}
+    ${inp('contact', T('phone'), 'tel', '+', true, 30)}
     <label>${T('bCountry')}${star}</label>${idxSel(cs, reg.bcPick, 'A.bCountry')}
     ${reg.bcPick === 5 ? inp('bCountryOther', T('countryOther'), 'text', '', true, 60) : regionSel('bRegion', reg.bcPick)}
     <label>${T('liveCountry')}${star}</label>${idxSel(cs, reg.cPick, 'A.country')}
@@ -351,7 +352,6 @@ function regV() {
     <label>${T('nation')}${star}</label>${idxSel(T('nationO'), reg.nPick, 'A.nat')}
     ${reg.nPick === 8 ? inp('nationOther', T('nationOther'), 'text', '', true, 60) : ''}
     ${C('move', 'moveO', false, 'move', true)}
-    ${inp('contact', T('phone'), 'tel', '+', true, 30)}
     <label>${T('langs')}${star}</label>${langSel()}
     ${(reg.langs || []).some(x => optIdx('langsO', x) === 8) ? inp('langsOther', T('langsOther'), 'text', '', true, 120) : ''}
     ${C('interNat', 'interNatO', false, 'interNat', true)}`;
