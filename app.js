@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224n';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224n';
-import { I } from './i18n.js?v=20261224n';
+import * as fb from './fb.js?v=20261224o';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224o';
+import { I } from './i18n.js?v=20261224o';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -306,8 +306,10 @@ function startReg() {
   if (S.role !== 'cand' || !S.cand) { go('signup'); return; }
   reg = S.cand.form ? JSON.parse(JSON.stringify(S.cand.form)) : { traits: [], langs: [], imp: [] };
   reg.g = S.cand.g;
-  if (reg.country && reg.cPick == null) { const i = optIdx('countryO', reg.country); if (i >= 0 && i < 5) reg.cPick = i; else { reg.cPick = 5; reg.countryOther = reg.country; } }
-  if (reg.bCountry && !reg.bcCode) { const i = optIdx('countryO', reg.bCountry); const c = Object.keys(CODE_IDX).find(k => CODE_IDX[k] === i); if (c) reg.bcCode = c; else reg.bcCode = WORLD.find(k => ['ru', 'tr', 'ky', 'en'].some(l => { try { return new Intl.DisplayNames([l], { type: 'region' }).of(k) === reg.bCountry; } catch (e) { return false; } })) || null; }
+  const findCode = name => { const i = optIdx('countryO', name); const c = Object.keys(CODE_IDX).find(k => CODE_IDX[k] === i); if (c) return c;
+    return WORLD.find(k => ['ru', 'tr', 'ky', 'en'].some(l => { try { return new Intl.DisplayNames([l], { type: 'region' }).of(k) === name; } catch (e) { return false; } })) || null; };
+  if (reg.country && !reg.cCode) { reg.cCode = findCode(reg.country); reg.cPick = reg.cCode ? (reg.cCode in CODE_IDX ? CODE_IDX[reg.cCode] : 5) : null; }
+  if (reg.bCountry && !reg.bcCode) reg.bcCode = findCode(reg.bCountry);
   if (reg.nation && reg.nPick == null) { const i = optIdx('nationO', reg.nation); if (i >= 0 && i < 8) reg.nPick = i; else { reg.nPick = 8; reg.nationOther = reg.nation; } }
   regStep = 1; go('reg');
 }
@@ -347,8 +349,8 @@ function regV() {
     ${inp('contact', T('phone'), 'tel', '+', true, 30)}
     <label>${T('bCountry')}${star}</label>${bcSel()}
     ${reg.bcCode in CODE_IDX ? regionSel('bRegion', CODE_IDX[reg.bcCode]) : ''}
-    <label>${T('liveCountry')}${star}</label>${idxSel(cs, reg.cPick, 'A.country')}
-    ${reg.cPick === 5 ? inp('countryOther', T('countryOther'), 'text', '', true, 60) + inp('city', T('city'), 'text', '', true, 60) : regionSel('region', reg.cPick)}
+    <label>${T('liveCountry')}${star}</label>${countrySel(reg.cCode, TOP_LIVE, 'A.country')}
+    ${reg.cCode ? (reg.cCode in CODE_IDX ? regionSel('region', CODE_IDX[reg.cCode]) : inp('city', T('city'), 'text', '', true, 60)) : ''}
     <label>${T('nation')}${star}</label>${idxSel(T('nationO'), reg.nPick, 'A.nat')}
     ${reg.nPick === 8 ? inp('nationOther', T('nationOther'), 'text', '', true, 60) : ''}
     ${C('move', 'moveO', false, 'move', true)}
@@ -415,11 +417,13 @@ function cName(code) {
   if (code in CODE_IDX) return T('countryO')[CODE_IDX[code]];
   try { return new Intl.DisplayNames([LANG === 'ky' ? 'ky' : LANG, 'ru'], { type: 'region' }).of(code) || code; } catch (e) { return code; }
 }
-function bcSel() {
-  const rest = WORLD.filter(c => !TOP_BC.includes(c)).map(c => [c, cName(c)]).sort((a, b) => a[1].localeCompare(b[1], LANG));
-  const o = ([c, n]) => `<option value="${c}" ${reg.bcCode === c ? 'selected' : ''}>${esc(n)}</option>`;
-  return `<select onchange="A.bCountry(this.value)"><option value="">${T('choose')}</option>${TOP_BC.map(c => o([c, cName(c)])).join('')}<option disabled>──────────</option>${rest.map(o).join('')}</select>`;
+function countrySel(cur, top, fn) {
+  const rest = WORLD.filter(c => !top.includes(c)).map(c => [c, cName(c)]).sort((a, b) => a[1].localeCompare(b[1], LANG));
+  const o = ([c, n]) => `<option value="${c}" ${cur === c ? 'selected' : ''}>${esc(n)}</option>`;
+  return `<select onchange="${fn}(this.value)"><option value="">${T('choose')}</option>${top.map(c => o([c, cName(c)])).join('')}<option disabled>──────────</option>${rest.map(o).join('')}</select>`;
 }
+const bcSel = () => countrySel(reg.bcCode, TOP_BC, 'A.bCountry');
+const TOP_LIVE = ['KG', 'KZ', 'TR', 'RU', 'US'];
 // Выпадающий список по номеру варианта
 function idxSel(opts, cur, fn) {
   return `<select onchange="${fn}(this.value === '' ? null : +this.value)"><option value="">${T('choose')}</option>${opts.map((o, i) => `<option value="${i}" ${cur === i ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
@@ -433,7 +437,7 @@ function langSel() {
     <div class="msel-list">${opts.map((o, i) => `<label class="msel-item"><input type="checkbox" ${chosen.includes(o) ? 'checked' : ''} onchange="A.lang(${i})"> ${esc(o)}</label>`).join('')}</div></details>`;
 }
 function toggleLang(i) { const o = T('langsO')[i]; reg.langs = reg.langs || []; reg.langs = reg.langs.includes(o) ? reg.langs.filter(x => x !== o) : [...reg.langs, o]; langsOpen = true; render(); }
-function pickCountry(i) { const n = i; if (n !== reg.cPick) reg.region = ''; reg.cPick = n; render(); }
+function pickCountry(c) { c = c || null; if (c !== reg.cCode) { reg.region = ''; reg.city = ''; } reg.cCode = c; reg.cPick = c ? (c in CODE_IDX ? CODE_IDX[c] : 5) : null; render(); }
 function ta(k, label, req = false, max = 800) {
   return `<label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea>`;
 }
@@ -471,7 +475,7 @@ function prevStep() { if (regStep === 1) go('cab'); else { regStep--; render(); 
 function nextStep() {
   const r = reg, s = regStep;
   if (s === 1) {
-    r.country = r.cPick === 5 ? (r.countryOther || '').trim() : (r.cPick != null ? T('countryO')[r.cPick] : '');
+    r.country = r.cCode ? cName(r.cCode) : '';
     if (r.cPick === 5 || r.cPick == null) r.region = ''; else r.city = r.region || '';
     if (!(r.bcCode in CODE_IDX)) r.bRegion = '';
     r.age = r.birth ? String(ageFrom(r.birth)) : '';
@@ -480,7 +484,7 @@ function nextStep() {
     const otherLang = (r.langs || []).some(x => optIdx('langsO', x) === 8);
     if (otherLang && !(r.langsOther || '').trim()) return toast(T('req'));
     if (!otherLang) r.langsOther = '';
-    if (!r.birth || !r.bCountry || !r.country || !r.city || !r.contact || !r.nation || (r.cPick != null && r.cPick < 5 && !r.region) || (r.bcCode in CODE_IDX && !r.bRegion) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
+    if (!r.birth || !r.bCountry || !r.country || !r.city || !r.contact || !r.nation || (r.cCode in CODE_IDX && !r.region) || (r.bcCode in CODE_IDX && !r.bRegion) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
     if (+r.age < 18) return toast(T('age18'));
   }
   if (s === 2) {
@@ -683,7 +687,7 @@ function scorePair(m, f) {
   sc += fa + fb2;
   if (fa === 15 && fb2 === 15) why.push('Возраст подходит обоим'); else warn.push('Возраст чуть вне желаемого');
   // Где жить
-  const sameCountry = optIdx('countryO', m.country) >= 0 ? optIdx('countryO', m.country) === optIdx('countryO', f.country) : low(m.country) === low(f.country);
+  const sameCountry = a.cCode && b.cCode ? a.cCode === b.cCode : (optIdx('countryO', m.country) >= 0 ? optIdx('countryO', m.country) === optIdx('countryO', f.country) : low(m.country) === low(f.country));
   const sameCity = sameCountry && low(m.city) === low(f.city) && !!m.city;
   const locFit = pref => { const i = optIdx('locO', pref.loc); if (i === 2 || i === 3 || i < 0) return 10; if (i === 1) return sameCountry ? 10 : 0; return sameCity ? 10 : (sameCountry ? 4 : 0); };
   const l1 = locFit(a), l2 = locFit(b); sc += l1 + l2;
