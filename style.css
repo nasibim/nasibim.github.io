@@ -200,3 +200,7 @@ textarea{min-height:80px;resize:vertical}
 .phone input:focus{outline:none}.phone:focus-within{border-color:var(--brown)}
 .edu-item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:#fffdf9}
 .edu-item label:first-of-type{margin-top:4px}
+.fld.miss>label,.fld.miss label{color:var(--red)}
+.fld.miss input:not([type=checkbox]),.fld.miss select,.fld.miss textarea,.fld.miss .phone,.fld.miss .msel summary{border-color:var(--red);background:#fff7f6}
+.fld.miss .chip{border-color:#e2a59f}
+.edu-item.miss,.agree.miss{border-color:var(--red)}

@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225j';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225j';
-import { I } from './i18n.js?v=20261225j';
+import * as fb from './fb.js?v=20261225k';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225k';
+import { I } from './i18n.js?v=20261225k';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -339,28 +339,59 @@ function startReg() {
 }
 const sv = k => esc(reg[k] || '');
 function inp(k, label, type = 'text', ph = '', req = false, max = 120) {
-  return `<div><label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ''}</label><input type="${type}" value="${sv(k)}" placeholder="${ph}" maxlength="${max}" oninput="A.reg('${k}',this.value)"></div>`;
+  return `<div class="fld${M(k)}"><label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ''}</label><input type="${type}" value="${sv(k)}" placeholder="${ph}" maxlength="${max}" oninput="A.reg('${k}',this.value)"></div>`;
 }
 // Телефон: «+» стоит всегда, человек пишет код страны и номер
 function phoneInp(k, label, req = true) {
   const v = String(reg[k] || '').replace(/^\+/, '');
-  return `<div><label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ''}</label><div class="phone"><span>+</span><input type="tel" inputmode="tel" value="${esc(v)}" placeholder="${T('phonePh')}" maxlength="24" oninput="A.phone('${k}',this)"></div></div>`;
+  return `<div class="fld${M(k)}"><label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ''}</label><div class="phone"><span>+</span><input type="tel" inputmode="tel" value="${esc(v)}" placeholder="${T('phonePh')}" maxlength="24" oninput="A.phone('${k}',this)"></div></div>`;
 }
 function setPhone(k, el) {
   const clean = el.value.replace(/[^\d\s()-]/g, '');
   if (clean !== el.value) el.value = clean;
-  reg[k] = clean.trim() ? '+' + clean.trim() : '';
+  reg[k] = clean.trim() ? '+' + clean.trim() : ''; if (reg[k]) unmiss(k);
   saveDraft();
 }
+// ---------- Подсветка пропущенных обязательных вопросов ----------
+let miss = new Set();
+const M = k => miss.has(k) ? ' miss' : '';
+const fld = (k, html) => `<div class="fld${M(k)}">${html}</div>`;
+function missingFor(st) {
+  const r = reg, m = [], need = (ok, k) => { if (!ok) m.push(k); };
+  if (st === 1) {
+    need(r.birth, 'birth'); need(r.contact, 'contact'); need(r.bcCode, 'bCountry');
+    if (r.bcCode in CODE_IDX) need(r.bRegion, 'bRegion');
+    need(r.cCode, 'country');
+    if (r.cCode in CODE_IDX) need(r.region, 'region'); else if (r.cCode) need((r.city || '').trim(), 'city');
+    need(r.nPick != null, 'nation'); if (r.nPick === 8) need((r.nationOther || '').trim(), 'nationOther');
+    need(r.move, 'move'); need((r.langs || []).length, 'langs');
+    if ((r.langs || []).some(x => optIdx('langsO', x) === LANG_OTHER)) need((r.langsOther || '').trim(), 'langsOther');
+    need(r.interNat, 'interNat');
+  }
+  if (st === 2) {
+    need(r.eduLevel, 'eduLevel'); need((r.school || '').trim(), 'school'); need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt');
+    (r.eduList || []).forEach((e, i) => need(e.type && (e.name || '').trim() && e.from && (e.now || e.to), 'edu' + i));
+  }
+  if (st === 3) { need(r.marital, 'marital'); need(r.prayer, 'prayer'); need(r.commYes, 'commYes'); if (optIdx('commO', r.commYes) === 0) need((r.community || '').trim(), 'community'); }
+  if (st === 4) need(r.smoke, 'smoke');
+  if (st === 5) need(r.pPrev, 'pPrev');
+  if (st === 6) { need(r.ref, 'ref'); if (r.ref === 'other') { need((r.refName || '').trim(), 'refName'); need(r.refPhone, 'refPhone'); } need(r.agree, 'agree'); }
+  return m;
+}
+function showMissing(list, msg) {
+  miss = new Set(list); render(); toast(msg || T('reqRed'));
+  setTimeout(() => { const el = document.querySelector('.wiz .miss'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
+}
+const unmiss = k => { if (miss.has(k)) miss.delete(k); };
 function C(k, optKey, multi, labelKey, req) {
   const opts = T(optKey); CH[k] = opts;
-  return `${labelKey ? `<label>${T(labelKey)}${req ? ' <span style="color:var(--red)">*</span>' : ''}</label>` : ''}<div class="chips">${opts.map((o, i) => {
+  return fld(k, `${labelKey ? `<label>${T(labelKey)}${req ? ' <span style="color:var(--red)">*</span>' : ''}</label>` : ''}<div class="chips">${opts.map((o, i) => {
     const on = multi ? (reg[k] || []).includes(o) : reg[k] === o;
     return `<button type="button" class="chip ${on ? 'on' : ''}" onclick="A.pick('${k}',${i},${multi ? 1 : 0})">${esc(o)}</button>`;
-  }).join('')}</div>`;
+  }).join('')}</div>`);
 }
 function pick(k, i, multi) {
-  const o = CH[k][i];
+  const o = CH[k][i]; unmiss(k);
   if (multi) { reg[k] = reg[k] || []; reg[k] = reg[k].includes(o) ? reg[k].filter(x => x !== o) : [...reg[k], o]; }
   else reg[k] = reg[k] === o ? '' : o;
   render();
@@ -379,17 +410,17 @@ function regV() {
   let body = '';
   if (s === 1) {
     const cs = T('countryO'), star = ' <span style="color:var(--red)">*</span>';
-    body = `${birthV()}
+    body = `${fld('birth', birthV())}
     ${inp('height', T('height'), 'number', '170', false, 3)}
     ${phoneInp('contact', T('phone'))}
-    <label>${T('bCountry')}${star}</label>${bcSel()}
+    ${fld('bCountry', `<label>${T('bCountry')}${star}</label>${bcSel()}`)}
     ${reg.bcCode in CODE_IDX ? regionSel('bRegion', CODE_IDX[reg.bcCode]) : ''}
-    <label>${T('liveCountry')}${star}</label>${countrySel(reg.cCode, TOP_LIVE, 'A.country')}
+    ${fld('country', `<label>${T('liveCountry')}${star}</label>${countrySel(reg.cCode, TOP_LIVE, 'A.country')}`)}
     ${reg.cCode ? (reg.cCode in CODE_IDX ? regionSel('region', CODE_IDX[reg.cCode]) : inp('city', T('city'), 'text', '', true, 60)) : ''}
-    <label>${T('nation')}${star}</label>${idxSel(T('nationO'), reg.nPick, 'A.nat')}
+    ${fld('nation', `<label>${T('nation')}${star}</label>${idxSel(T('nationO'), reg.nPick, 'A.nat')}`)}
     ${reg.nPick === 8 ? inp('nationOther', T('nationOther'), 'text', '', true, 60) : ''}
     ${C('move', 'moveO', false, 'move', true)}
-    <label>${T('langs')}${star}</label>${langSel()}
+    ${fld('langs', `<label>${T('langs')}${star}</label>${langSel()}`)}
     ${(reg.langs || []).some(x => optIdx('langsO', x) === LANG_OTHER) ? inp('langsOther', T('langsOther'), 'text', '', true, 120) : ''}
     ${C('interNat', 'interNatO', false, 'interNat', true)}`;
   }
@@ -414,11 +445,11 @@ function regV() {
     ${ta('pNo', T('pNo'))}${ta('pBehav', T('pBehav'))}${ta('familyExp', T('familyExp'))}`;
   if (s === 6) {
     const refs = S.refs[reg.g] || [];
-    body = `<label>${T('ref')} <span style="color:var(--red)">*</span></label><p class="mini muted" style="margin:0 0 6px">${T('refHint')}</p>
+    body = `<div class="fld${M('ref')}"><label>${T('ref')} <span style="color:var(--red)">*</span></label><p class="mini muted" style="margin:0 0 6px">${T('refHint')}</p>
     <div class="chips">${refs.map(r => `<button type="button" class="chip ${reg.ref === r.id ? 'on' : ''}" onclick="A.reg('ref','${r.id}',1)">${esc(r.name)}</button>`).join('')}
-      <button type="button" class="chip ${reg.ref === 'other' ? 'on' : ''}" onclick="A.reg('ref','other',1)">${T('refOther')}</button></div>
+      <button type="button" class="chip ${reg.ref === 'other' ? 'on' : ''}" onclick="A.reg('ref','other',1)">${T('refOther')}</button></div></div>
     ${reg.ref === 'other' ? `<div class="grid2">${inp('refName', T('refName'), 'text', '', true, 80)}${phoneInp('refPhone', T('refPhone'))}</div>` : ''}
-    <div class="agree"><h4>${T('agreeH')}</h4>${T('agreeP').map(p => `<p>${p}</p>`).join('')}
+    <div class="agree fld${M('agree')}"><h4>${T('agreeH')}</h4>${T('agreeP').map(p => `<p>${p}</p>`).join('')}
       <label class="agree-c"><input type="checkbox" ${reg.agree ? 'checked' : ''} onchange="A.reg('agree',this.checked)"> ${T('agreeC')}</label></div>`;
   }
   return `<div class="card wiz">${head}${body}
@@ -443,7 +474,7 @@ const regList = i => i === 0 ? T('regionO') : i === 1 ? US_STATES : i === 2 ? KZ
 const regLabel = i => i === 1 ? T('state') : i === 3 ? T('province') : T('region');
 function regionSel(field, ci) {
   const list = regList(ci); if (!list) return '';
-  return `<label>${regLabel(ci)} <span style="color:var(--red)">*</span></label><select onchange="A.reg('${field}',this.value)"><option value="">${T('choose')}</option>${list.map(x => `<option ${reg[field] === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  return fld(field, `<label>${regLabel(ci)} <span style="color:var(--red)">*</span></label><select onchange="A.reg('${field}',this.value,1)"><option value="">${T('choose')}</option>${list.map(x => `<option ${reg[field] === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`);
 }
 // ---------- Страна рождения: все страны мира, основные сверху ----------
 const WORLD = ['AF','AL','DZ','AD','AO','AG','AR','AM','AU','AT','AZ','BS','BH','BD','BB','BY','BE','BZ','BJ','BT','BO','BA','BW','BR','BN','BG','BF','BI','KH','CM','CA','CV','CF','TD','CL','CN','CO','KM','CG','CD','CR','CI','HR','CU','CY','CZ','DK','DJ','DM','DO','EC','EG','SV','GQ','ER','EE','SZ','ET','FJ','FI','FR','GA','GM','GE','DE','GH','GR','GD','GT','GN','GW','GY','HT','HN','HU','IS','IN','ID','IR','IQ','IE','IL','IT','JM','JP','JO','KZ','KE','KI','XK','KW','KG','LA','LV','LB','LS','LR','LY','LI','LT','LU','MG','MW','MY','MV','ML','MT','MH','MR','MU','MX','FM','MD','MC','MN','ME','MA','MZ','MM','NA','NR','NP','NL','NZ','NI','NE','NG','KP','MK','NO','OM','PK','PW','PS','PA','PG','PY','PE','PH','PL','PT','QA','RO','RU','RW','KN','LC','VC','WS','SM','ST','SA','SN','RS','SC','SL','SG','SK','SI','SB','SO','ZA','KR','SS','ES','LK','SD','SR','SE','CH','SY','TW','TJ','TZ','TH','TL','TG','TO','TT','TN','TR','TM','TV','UG','UA','AE','GB','US','UY','UZ','VU','VA','VE','VN','YE','ZM','ZW'];
@@ -472,8 +503,8 @@ function langSel() {
   return `<details class="msel" ${langsOpen ? 'open' : ''} ontoggle="A.langsOpen(this.open)"><summary>${label}</summary>
     <div class="msel-list">${opts.map((o, i) => `<label class="msel-item"><input type="checkbox" ${chosen.includes(o) ? 'checked' : ''} onchange="A.lang(${i})"> ${esc(o)}</label>`).join('')}</div></details>`;
 }
-function toggleLang(i) { const o = T('langsO')[i]; reg.langs = reg.langs || []; reg.langs = reg.langs.includes(o) ? reg.langs.filter(x => x !== o) : [...reg.langs, o]; langsOpen = true; render(); }
-function pickCountry(c) { c = c || null; if (c !== reg.cCode) { reg.region = ''; reg.city = ''; } reg.cCode = c; reg.cPick = c ? (c in CODE_IDX ? CODE_IDX[c] : 5) : null; render(); }
+function toggleLang(i) { unmiss('langs'); const o = T('langsO')[i]; reg.langs = reg.langs || []; reg.langs = reg.langs.includes(o) ? reg.langs.filter(x => x !== o) : [...reg.langs, o]; langsOpen = true; render(); }
+function pickCountry(c) { c = c || null; if (c) unmiss('country'); if (c !== reg.cCode) { reg.region = ''; reg.city = ''; } reg.cCode = c; reg.cPick = c ? (c in CODE_IDX ? CODE_IDX[c] : 5) : null; render(); }
 function ta(k, label, req = false, max = 800) {
   return `<label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea>`;
 }
@@ -483,7 +514,7 @@ function eduListV() {
   const yrs = (a, b, cur) => { let o = ''; for (let y = b; y >= a; y--) o += `<option ${+cur === y ? 'selected' : ''}>${y}</option>`; return o; };
   const star = ' <span style="color:var(--red)">*</span>';
   return `<label>${T('eduAfter')}</label>
-    ${list.map((e, i) => `<div class="edu-item">
+    ${list.map((e, i) => `<div class="edu-item fld${M('edu' + i)}">
       <div class="row" style="justify-content:space-between;align-items:center"><b class="mini">${i + 1}.</b><a class="mini" style="cursor:pointer;color:var(--red)" onclick="A.eduDel(${i})">${T('eduRemove')}</a></div>
       <label>${T('eduType')}${star}</label><select onchange="A.eduSet(${i},'type',this.value)"><option value="">${T('choose')}</option>${types.map(t => `<option ${e.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
       <label>${T('eduName')}${star}</label><input maxlength="120" value="${esc(e.name || '')}" oninput="A.eduSet(${i},'name',this.value,1)">
@@ -494,7 +525,7 @@ function eduListV() {
     </div>`).join('')}
     <button type="button" class="btn ghost small" style="margin-top:6px" onclick="A.eduAdd()">${T('eduAdd')}</button>`;
 }
-function eduSet(i, k, v, quiet) { reg.eduList[i][k] = v; if (k === 'now' && v) reg.eduList[i].to = ''; if (quiet) saveDraft(); else render(); }
+function eduSet(i, k, v, quiet) { reg.eduList[i][k] = v; if (!quiet) unmiss('edu' + i); if (k === 'now' && v) reg.eduList[i].to = ''; if (quiet) saveDraft(); else render(); }
 function eduAdd() { reg.eduList = [...(reg.eduList || []), { type: '', name: '', major: '', from: '', to: '', now: false }]; render(); }
 function eduDel(i) { reg.eduList.splice(i, 1); render(); }
 const eduLine = e => `${e.type}: ${e.name}${e.major ? ', ' + e.major : ''} (${e.from}–${e.now ? T('eduNowShort') : e.to})`;
@@ -525,10 +556,10 @@ function bSet(k, v) {
 function bDay(d) {
   const [by, bm] = (reg.birth || '').split('-').map(Number);
   const y = reg.bY || by, m = reg.bM || bm;
-  reg.birth = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; reg.bY = y; reg.bM = m; reg.bOpen = false; render();
+  reg.birth = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; reg.bY = y; reg.bM = m; reg.bOpen = false; unmiss('birth'); render();
 }
-function setReg(k, v, rerender) { reg[k] = v; if (rerender) render(); else saveDraft(); }
-function prevStep() { if (regStep === 1) { saveDraft(true); go('cab'); } else { regStep--; saveDraft(true); render(); window.scrollTo(0, 0); } }
+function setReg(k, v, rerender) { reg[k] = v; if (v !== '' && v != null) unmiss(k); if (rerender) render(); else saveDraft(); }
+function prevStep() { miss = new Set(); if (regStep === 1) { saveDraft(true); go('cab'); } else { regStep--; saveDraft(true); render(); window.scrollTo(0, 0); } }
 function nextStep() {
   const r = reg, s = regStep;
   if (s === 1) {
@@ -538,30 +569,22 @@ function nextStep() {
     r.age = r.birth ? String(ageFrom(r.birth)) : '';
     r.bCountry = r.bcCode ? cName(r.bcCode) : '';
     r.nation = r.nPick === 8 ? (r.nationOther || '').trim() : (r.nPick != null ? T('nationO')[r.nPick] : '');
-    const otherLang = (r.langs || []).some(x => optIdx('langsO', x) === LANG_OTHER);
-    if (otherLang && !(r.langsOther || '').trim()) return toast(T('req'));
-    if (!otherLang) r.langsOther = '';
-    if (!r.birth || !r.bCountry || !r.country || !r.city || !r.contact || !r.nation || (r.cCode in CODE_IDX && !r.region) || (r.bcCode in CODE_IDX && !r.bRegion) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
-    if (+r.age < 18) return toast(T('age18'));
+    if (!(r.langs || []).some(x => optIdx('langsO', x) === LANG_OTHER)) r.langsOther = '';
   }
-  if (s === 2) {
-    const badEdu = (r.eduList || []).some(e => !e.type || !(e.name || '').trim() || !e.from || (!e.now && !e.to));
-    if (!r.eduLevel || !r.school || !r.schoolYear || !r.workSt || badEdu) return toast(T('req'));
-    if ((r.eduList || []).some(e => !e.now && +e.to < +e.from)) return toast(T('eduYears'));
-  }
-  if (s === 3) {
-    if (!r.marital || !r.prayer || !r.commYes || (optIdx('commO', r.commYes) === 0 && !(r.community || '').trim())) return toast(T('req'));
-    if (optIdx('commO', r.commYes) !== 0) r.community = '';
-  }
-  if (s === 4 && !r.smoke) return toast(T('req'));
-  if (s === 5 && !r.pPrev) return toast(T('req'));
+  const m = missingFor(s);
+  if (m.length) return showMissing(m);
+  if (s === 1 && +r.age < 18) return toast(T('age18'));
+  if (s === 2 && (r.eduList || []).some(e => !e.now && +e.to < +e.from)) return toast(T('eduYears'));
+  if (s === 3 && optIdx('commO', r.commYes) !== 0) r.community = '';
+  miss = new Set();
   regStep++; saveDraft(true); render(); window.scrollTo(0, 0);
 }
 async function submitReg() {
   clearTimeout(draftTimer);
   const r = reg, c = S.cand;
-  if (!r.ref || (r.ref === 'other' && (!r.refName || !r.refPhone))) return toast(T('req'));
-  if (!r.agree) return toast(T('agreeReq'));
+  const m = missingFor(6);
+  if (m.length) return showMissing(m, m.length === 1 && m[0] === 'agree' ? T('agreeReq') : T('reqRed'));
+  miss = new Set();
   r.agreedAt = new Date().toISOString();
   const j = a => (a || []).join(', ');
   const ans = [
@@ -1086,7 +1109,7 @@ window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
-  eduSet, eduAdd, eduDel, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
+  eduSet, eduAdd, eduDel, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; if (i != null) unmiss('nation'); render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c) unmiss('bCountry'); if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
