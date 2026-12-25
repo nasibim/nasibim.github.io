@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225r';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225r';
-import { I } from './i18n.js?v=20261225r';
+import * as fb from './fb.js?v=20261225s';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225s';
+import { I } from './i18n.js?v=20261225s';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -98,7 +98,7 @@ function go(v) { view = v; openId = null; if (noteUnsub) { noteUnsub(); noteUnsu
 function setLang(l) { LANG = l; try { localStorage.setItem('nasibim_lang', l); } catch (e) {} if (view === 'reg') localizeReg(); render(); }
 // Ответы с вариантами хранятся текстом на языке сайта. При смене языка переводим их,
 // чтобы выбранные варианты не терялись и не смешивались языки.
-const OPT_FIELDS = { langs: 'langsO', move: 'moveO', interNat: 'interNatO', eduLevel: 'edu', workSt: 'work', kids: 'yesno', prayer: 'prayerO', quran: 'quranO', hijab: 'hijabO', sohbet: 'sohbetO', commYes: 'commO', smoke: 'smokeO', pPrev: 'pPrevO', when: 'whenO' };
+const OPT_FIELDS = { langs: 'langsO', move: 'moveO', interNat: 'interNatO', eduLevel: 'edu', workSt: 'work', kids: 'yesno', prayer: 'prayerO', quran: 'quranO', hijab: 'hijabO', sohbet: 'sohbetO', mosque: 'mosqueO', commYes: 'commO', smoke: 'smokeO', pPrev: 'pPrevO', when: 'whenO' };
 function localizeReg() {
   const tr = (key, v) => { const i = optIdx(key, v); return i >= 0 ? T(key)[i] : v; };
   for (const [f, key] of Object.entries(OPT_FIELDS)) {
@@ -390,7 +390,7 @@ function missingFor(st) {
     need(r.eduLevel, 'eduLevel'); need((r.school || '').trim(), 'school'); need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt');
     (r.eduList || []).forEach((e, i) => need(e.type && (e.name || '').trim() && e.from && (e.now || e.to), 'edu' + i));
   }
-  if (st === 3) { need(r.marital, 'marital'); need(r.prayer, 'prayer'); need(r.commYes, 'commYes'); if (optIdx('commO', r.commYes) === 0) need((r.community || '').trim(), 'community'); }
+  if (st === 3) { need(r.marital, 'marital'); need(r.prayer, 'prayer'); if (r.g === 'm') need(r.mosque, 'mosque'); need(r.commYes, 'commYes'); if (optIdx('commO', r.commYes) === 0) need((r.community || '').trim(), 'community'); }
   if (st === 4) need(r.smoke, 'smoke');
   if (st === 5) { need(r.pPrev, 'pPrev'); ['want', 'pNo', 'pBehav', 'familyExp'].forEach(k => need((r[k] || '').trim(), k)); need(r.agree, 'agree'); }
 
@@ -450,7 +450,7 @@ function regV() {
     <div class="grid2">${inp('workPlace', T('workPlace'), 'text', '', false, 100)}${inp('job', T('jobT'), 'text', '', false, 80)}</div>`;
   if (s === 3) body = `${C('marital', reg.g === 'f' ? 'maritalF' : 'maritalM', false, 'marital', true)}${C('kids', 'yesno', false, 'kids')}
     ${optIdx('yesno', reg.kids) === 1 ? ta('kidsInfo', T('kidsInfo')) : ''}
-    ${C('prayer', 'prayerO', false, 'prayer', true)}${C('quran', 'quranO', false, 'quran')}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab') : ''}${C('sohbet', 'sohbetO', false, 'sohbet')}
+    ${C('prayer', 'prayerO', false, 'prayer', true)}${reg.g === 'm' ? C('mosque', 'mosqueO', false, 'mosque', true) : ''}${C('quran', 'quranO', false, 'quran')}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab') : ''}${C('sohbet', 'sohbetO', false, 'sohbet')}
     ${ta('faithDaily', T('faithDaily'))}${ta('faithValues', T('faithValues'))}${C('commYes', 'commO', false, 'commQ', true)}${optIdx('commO', reg.commYes) === 0 ? inp('community', T('commWhich'), 'text', '', true, 120) : ''}`;
   if (s === 4) body = `
     <label>${T('aboutT')}</label><textarea maxlength="1500" placeholder="${T('aboutPh')}" oninput="A.reg('about',this.value)">${sv('about')}</textarea>
@@ -627,7 +627,7 @@ async function submitReg() {
     ['Согласие с условиями', r.agreedAt ? 'Да, ' + r.agreedAt.slice(0, 10).split('-').reverse().join('.') : ''], ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', [r.bRegion, r.bCountry].filter(Boolean).join(', ')], ['Где живёт (регион)', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
     ['Учёба после школы', (r.eduList || []).map(eduLine).join('; ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo],
-    ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community || r.commYes],
+    ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Намаз в мечети', r.g === 'm' ? r.mosque : ''], ['Сохбет / талим, лекции, книги', r.sohbet], ['Джамаат / община', r.community || r.commYes],
     ['Хобби', r.hobbies], ['Курит / алкоголь', r.smoke], ['Здоровье', r.health],
     ['Был(а) в браке / с детьми — рассмотрит?', r.pPrev], ['Неприемлемо', r.pNo], ['Поведение', r.pBehav], ['Ожидания от семьи', r.familyExp],
     ['Год рождения супруга(и)', (r.pYearFrom || r.pYearTo) ? `${r.pYearFrom || '?'}–${r.pYearTo || '?'} (возраст ${r.pAgeMin || '?'}–${r.pAgeMax || '?'})` : ''], ['Где жить', r.loc], ['Образование супруга(и)', r.pEdu],
@@ -637,7 +637,7 @@ async function submitReg() {
   const data = {
     form, ans, age: +r.age, country: r.country, city: r.city, contact: r.contact,
     edu: [r.eduLevel, (r.eduList || []).length ? [r.eduList[r.eduList.length - 1].name, r.eduList[r.eduList.length - 1].major].filter(Boolean).join(', ') : r.school].filter(Boolean).join(' · '), work: [r.job, r.workPlace, r.workSt].filter(Boolean).join(' · '),
-    marital: r.marital, practice: [r.prayer, r.quran, r.hijab, r.sohbet].filter(Boolean).join(', '),
+    marital: r.marital, practice: [r.prayer, r.g === 'm' && r.mosque ? 'в мечети: ' + r.mosque : '', r.quran, r.hijab, r.sohbet].filter(Boolean).join(', '),
     about: r.about || '', want: r.want || '',
     ref: r.refs || [], refName: (r.refs || []).includes('other') ? (r.refName || '') : '', refPhone: (r.refs || []).includes('other') ? (r.refPhone || '') : '',
     lang: LANG, updatedAt: fb.now()
