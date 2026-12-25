@@ -221,3 +221,11 @@ textarea{min-height:80px;resize:vertical}
 .a2hs-head b{font:600 16px Lora,serif;color:var(--brown)}.a2hs-head p{margin:2px 0 0;font-size:13px;color:var(--muted)}
 .a2hs-box ol{margin:12px 0 0;padding-left:20px;font-size:14.5px;line-height:1.6}
 .priv-note{margin:18px auto 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fbf4e8;font-size:15px;line-height:1.6;color:var(--ink);text-align:center}
+.ph-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ph-box{border:1px dashed var(--line);border-radius:12px;padding:10px;text-align:center;background:#fffdf9;display:flex;flex-direction:column;gap:8px;align-items:center}
+.ph-box.miss{border-color:var(--red);background:#fff7f6}
+.ph-img{width:100%;aspect-ratio:3/4;border-radius:8px;background:#f5ece0;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:34px}
+.ph-img img{width:100%;height:100%;object-fit:cover}
+.ph-box b{font-size:13px}
+.ph-btn{cursor:pointer;margin:0}
+.ph-team{display:flex;gap:10px;flex-wrap:wrap}.ph-team img{width:160px;height:210px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}

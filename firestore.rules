@@ -58,6 +58,14 @@ service cloud.firestore {
         allow read, create: if isTeam();
         allow update, delete: if false;
       }
+      // Фото кандидата (2 штуки: в полный рост и лицо). Видят сам кандидат и команда.
+      match /photos/{pid} {
+        allow read: if isMe(uid) || isTeam();
+        allow create, update: if isMe(uid) && pid in ['full', 'face']
+          && request.resource.data.keys().hasOnly(['data', 'at'])
+          && request.resource.data.data is string && request.resource.data.data.size() < 900000;
+        allow delete: if isMe(uid);
+      }
     }
 
     // ---------- Пары ----------

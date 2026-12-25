@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261226g';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261226g';
-import { I } from './i18n.js?v=20261226g';
+import * as fb from './fb.js?v=20261226h';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261226h';
+import { I } from './i18n.js?v=20261226h';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -9,7 +9,7 @@ try { LANG = localStorage.getItem('nasibim_lang') || ((navigator.language || '')
 const T = k => (I[LANG] && I[LANG][k] !== undefined) ? I[LANG][k] : (I.ru[k] !== undefined ? I.ru[k] : k);
 
 // ================= Состояние =================
-const S = {
+const S = { photos: {},
   user: null, role: null, me: null, cand: undefined, myPairs: [], contacts: {},
   cands: [], notes: {}, pairs: [], prospects: [], signups: [], team: [],
   seminars: [], books: [], refs: { m: [], f: [] }, refsPriv: { phones: {} }, booted: false
@@ -348,6 +348,7 @@ function startReg() {
   if (reg.nation && reg.nPick == null) { const i = optIdx('nationO', reg.nation); if (i >= 0 && i < 8) reg.nPick = i; else { reg.nPick = 8; reg.nationOther = reg.nation; } }
   regStep = (S.cand.status === 'draft' && +reg.__step >= 1) ? Math.min(+reg.__step, NSTEP) : 1;
   delete reg.__step;
+  loadMyPhotos();
   localizeReg();
   if (!reg.refs) reg.refs = reg.ref ? [].concat(reg.ref) : [];
   { const ny = new Date().getFullYear(); if (!reg.pYearFrom && reg.pAgeMax) reg.pYearFrom = String(ny - +reg.pAgeMax); if (!reg.pYearTo && reg.pAgeMin) reg.pYearTo = String(ny - +reg.pAgeMin); }
@@ -377,7 +378,7 @@ function missingFor(st) {
   const r = reg, m = [], need = (ok, k) => { if (!ok) m.push(k); };
   if (st === 1) {
     need((r.refs || []).length, 'ref'); if ((r.refs || []).includes('other')) { need((r.refName || '').trim(), 'refName'); need(r.refPhone, 'refPhone'); }
-    need(r.birth, 'birth'); need(r.height, 'height'); need(r.contact, 'contact'); need(r.bcCode, 'bCountry');
+    need(r.birth, 'birth'); need(r.height, 'height'); need(r.weight, 'weight'); need(r.contact, 'contact'); need(r.bcCode, 'bCountry');
     if (r.bcCode in CODE_IDX) need(r.bRegion, 'bRegion');
     need(r.cCode, 'country');
     if (r.cCode in CODE_IDX) need(r.region, 'region'); else if (r.cCode) need((r.city || '').trim(), 'city');
@@ -390,7 +391,7 @@ function missingFor(st) {
     need(r.eduLevel, 'eduLevel'); need((r.school || '').trim(), 'school'); need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt'); if ([0, 2, 3].includes(optIdx('work', r.workSt))) { need((r.workPlace || '').trim(), 'workPlace'); need((r.job || '').trim(), 'job'); }
     (r.eduList || []).forEach((e, i) => need(e.type && (e.name || '').trim() && (e.major || '').trim() && e.from && (e.now || e.to), 'edu' + i));
   }
-  if (st === 3) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); }
+  if (st === 3) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); need(r.ph_full, 'ph_full'); need(r.ph_face, 'ph_face'); }
   if (st === 4) { 
     need(r.prayer, 'prayer'); if (r.g === 'm') need(r.mosque, 'mosque'); need(r.quran, 'quran'); if (r.g === 'f') need(r.hijab, 'hijab'); need(r.sohbet, 'sohbet');
     need((r.faithDaily || '').trim(), 'faithDaily'); need((r.faithValues || '').trim(), 'faithValues'); need(r.commYes, 'commYes'); if (optIdx('commO', r.commYes) === 0) need((r.community || '').trim(), 'community'); }
@@ -432,7 +433,7 @@ function regV() {
     const cs = T('countryO'), star = ' <span style="color:var(--red)">*</span>';
     body = `${refV()}
     ${fld('birth', birthV())}
-    ${inp('height', T('height'), 'number', '170', true, 3)}
+    <div class="grid2">${inp('height', T('height'), 'number', '170', true, 3)}${inp('weight', T('weight'), 'number', '60', true, 3)}</div>
     ${phoneInp('contact', T('phone'))}
     ${fld('bCountry', `<label>${T('bCountry')}${star}</label>${bcSel()}`)}
     ${reg.bcCode in CODE_IDX ? regionSel('bRegion', CODE_IDX[reg.bcCode]) : ''}
@@ -455,7 +456,8 @@ function regV() {
     ${ta('about', T('aboutT'), true, 1500, T('aboutPh'))}
     ${inp('hobbies', T('hobbies'), 'text', '', true, 200)}
     ${C('smoke', 'smokeO', false, 'smoke', true)}
-    ${ta('health', T('health'), true, 800, T('noneHint'))}`;
+    ${ta('health', T('health'), true, 800, T('noneHint'))}
+    ${photosV()}`;
   if (s === 4) body = `${C('prayer', 'prayerO', false, 'prayer', true)}${reg.g === 'm' ? C('mosque', 'mosqueO', false, 'mosque', true) : ''}${C('quran', 'quranO', false, 'quran', true)}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab', true) : ''}${C('sohbet', 'sohbetO', false, 'sohbet', true)}
     ${ta('faithDaily', T('faithDaily'), true)}${ta('faithValues', T('faithValues'), true)}${C('commYes', 'commO', false, 'commQ', true)}${optIdx('commO', reg.commYes) === 0 ? inp('community', T('commWhich'), 'text', '', true, 120) : ''}`;
   if (s === 5) body = `${pYearV()}
@@ -531,6 +533,40 @@ function refV() {
     ${chosen.includes('other') ? `<div class="grid2">${inp('refName', T('refName'), 'text', '', true, 80)}${phoneInp('refPhone', T('refPhone'))}</div>` : ''}`;
 }
 function refToggle(id) { const c = reg.refs || []; reg.refs = c.includes(id) ? c.filter(x => x !== id) : [...c, id]; unmiss('ref'); refsOpen = true; render(); }
+// ---------- Фото: 2 штуки, сжимаются в браузере и хранятся в Firestore ----------
+let photoPrev = {}, photoBusy = {};
+function photosV() {
+  const box = k => `<div class="ph-box fld${M('ph_' + k)}">
+    <div class="ph-img">${photoPrev[k] ? `<img src="${photoPrev[k]}" alt="">` : `<span>${k === 'full' ? '🧍' : '🙂'}</span>`}</div>
+    <b>${T(k === 'full' ? 'phFull' : 'phFace')} <span style="color:var(--red)">*</span></b>
+    <label class="btn ghost small ph-btn">${photoBusy[k] ? T('phLoading') : (photoPrev[k] ? T('phChange') : T('phUpload'))}
+      <input type="file" accept="image/*" style="display:none" onchange="A.photo('${k}',this)"></label></div>`;
+  return `<label>${T('phT')}</label><p class="mini muted" style="margin:0 0 8px">${T('phHint')}</p><div class="ph-row">${box('full')}${box('face')}</div>`;
+}
+function resizeImg(file, max = 900, q = 0.72) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', q)); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad image')); };
+    img.src = url;
+  });
+}
+async function uploadPhoto(k, el) {
+  const f = el.files && el.files[0]; if (!f) return;
+  photoBusy[k] = true; render();
+  try {
+    let data = await resizeImg(f); if (data.length > 850000) data = await resizeImg(f, 700, 0.6);
+    await fb.set(`candidates/${S.user.uid}/photos/${k}`, { data, at: fb.now() });
+    photoPrev[k] = data; reg['ph_' + k] = true; unmiss('ph_' + k); saveDraft(true);
+  } catch (e) { console.error(e); toast(T('phErr')); }
+  photoBusy[k] = false; render();
+}
+async function loadMyPhotos() {
+  for (const k of ['full', 'face']) { try { const d = await fb.get(`candidates/${S.user.uid}/photos/${k}`); if (d && d.data) { photoPrev[k] = d.data; reg['ph_' + k] = true; } } catch (e) {} }
+  if (view === 'reg') render();
+}
 function pYearV() {
   const now = new Date().getFullYear(); let o = '';
   const opts = cur => { let h = ''; for (let y = now - 18; y >= now - 75; y--) h += `<option ${+cur === y ? 'selected' : ''}>${y}</option>`; return h; };
@@ -626,7 +662,7 @@ async function submitReg() {
   const j = a => (a || []).join(', ');
   const ans = [
     ['Согласие с условиями', r.agreedAt ? 'Да, ' + r.agreedAt.slice(0, 10).split('-').reverse().join('.') : ''], ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', [r.bRegion, r.bCountry].filter(Boolean).join(', ')], ['Где живёт (регион)', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
-    ['Учёба после школы', (r.eduList || []).map(eduLine).join('; ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
+    ['Учёба после школы', (r.eduList || []).map(eduLine).join('; ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Вес', r.weight ? r.weight + ' кг' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Намаз в мечети', r.g === 'm' ? r.mosque : ''], ['Сохбет / талим, лекции, книги', r.sohbet], ['Джамаат / община', r.community || r.commYes],
     ['Хобби', r.hobbies], ['Курит / алкоголь', r.smoke], ['Здоровье', r.health],
@@ -728,6 +764,7 @@ function openCand(id) {
   openId = id; if (noteUnsub) noteUnsub();
   noteUnsub = fb.watchCol(`candidates/${id}/notes`, d => { S.notes[id] = d.sort((a, b) => (ts(a.at) || 0) - (ts(b.at) || 0)); softRender(); }, e => console.error(e));
   render(); window.scrollTo(0, 0);
+  if (id && !S.photos[id]) { S.photos[id] = {}; ['full', 'face'].forEach(k => fb.get(`candidates/${id}/photos/${k}`).then(d => { if (d && d.data) { S.photos[id][k] = d.data; softRender(); } }).catch(() => {})); }
 }
 function candV(c) {
   const refLines = refIds(c).map(id => id === 'other'
@@ -749,6 +786,7 @@ function candV(c) {
       ${row('Образование', c.edu)}${row('Работа', c.work)}${row('Положение', c.marital)}${row('Практика', c.practice)}${row('О себе', c.about)}${row('Ищет', c.want)}
       ${(c.ans || []).map(a => row(a.k, a.v)).join('')}${row('Анкета подана', fmtDate(c.submittedAt))}
     </dl></div>
+  ${(() => { const ph = S.photos[c.id] || {}; return (ph.full || ph.face) ? `<div class="card"><h3>Фото</h3><div class="ph-team">${['full', 'face'].filter(k => ph[k]).map(k => `<a href="${ph[k]}" target="_blank"><img src="${ph[k]}" alt=""></a>`).join('')}</div></div>` : ''; })()}
   <div class="card"><h3>Рекомендатель</h3>
     ${refLines.length ? refLines.map(l => `<p style="margin:0 0 8px">${l}</p>`).join('') : '<p class="muted">—</p>'}
     <h3 style="margin-top:14px">Заметки команды</h3>
@@ -1151,7 +1189,7 @@ window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
-  refT: refToggle, refsOpen: v => { refsOpen = v; }, eduSet, eduAdd, eduDel, a2hsClose, a2hsInstall, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; if (i != null) unmiss('nation'); render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c) unmiss('bCountry'); if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
+  refT: refToggle, refsOpen: v => { refsOpen = v; }, photo: uploadPhoto, eduSet, eduAdd, eduDel, a2hsClose, a2hsInstall, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; if (i != null) unmiss('nation'); render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c) unmiss('bCountry'); if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
