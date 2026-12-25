@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225b';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225b';
-import { I } from './i18n.js?v=20261225b';
+import * as fb from './fb.js?v=20261225c';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225c';
+import { I } from './i18n.js?v=20261225c';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -372,7 +372,7 @@ function regV() {
     ${reg.nPick === 8 ? inp('nationOther', T('nationOther'), 'text', '', true, 60) : ''}
     ${C('move', 'moveO', false, 'move', true)}
     <label>${T('langs')}${star}</label>${langSel()}
-    ${(reg.langs || []).some(x => optIdx('langsO', x) === 8) ? inp('langsOther', T('langsOther'), 'text', '', true, 120) : ''}
+    ${(reg.langs || []).some(x => optIdx('langsO', x) === LANG_OTHER) ? inp('langsOther', T('langsOther'), 'text', '', true, 120) : ''}
     ${C('interNat', 'interNatO', false, 'interNat', true)}`;
   }
   if (s === 2) body = `${C('eduLevel', 'edu', false, 'eduLevel', true)}
@@ -412,6 +412,7 @@ function regV() {
     </div></div>`;
 }
 // Номер варианта ответа на любом из трёх языков (анкеты заполняют на TR/RU/KY)
+const LANG_OTHER = 6; // номер «Другой» в списке языков
 function optIdx(key, val) {
   if (val == null || val === '') return -1;
   for (const l of ['ru', 'tr', 'ky']) { const a = (I[l] || {})[key]; if (Array.isArray(a)) { const i = a.indexOf(val); if (i >= 0) return i; } }
@@ -500,7 +501,7 @@ function nextStep() {
     r.age = r.birth ? String(ageFrom(r.birth)) : '';
     r.bCountry = r.bcCode ? cName(r.bcCode) : '';
     r.nation = r.nPick === 8 ? (r.nationOther || '').trim() : (r.nPick != null ? T('nationO')[r.nPick] : '');
-    const otherLang = (r.langs || []).some(x => optIdx('langsO', x) === 8);
+    const otherLang = (r.langs || []).some(x => optIdx('langsO', x) === LANG_OTHER);
     if (otherLang && !(r.langsOther || '').trim()) return toast(T('req'));
     if (!otherLang) r.langsOther = '';
     if (!r.birth || !r.bCountry || !r.country || !r.city || !r.contact || !r.nation || (r.cCode in CODE_IDX && !r.region) || (r.bcCode in CODE_IDX && !r.bRegion) || !r.move || !(r.langs || []).length || !r.interNat) return toast(T('req'));
@@ -524,7 +525,7 @@ async function submitReg() {
   const j = a => (a || []).join(', ');
   const ans = [
     ['Согласие с условиями', r.agreedAt ? 'Да, ' + r.agreedAt.slice(0, 10).split('-').reverse().join('.') : ''], ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', [r.bRegion, r.bCountry].filter(Boolean).join(', ')], ['Где живёт (регион)', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
-    ['Университет', [r.uni, r.uniMajor, r.uniYear, r.uniSt].filter(Boolean).join(', ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== 8)), r.langsOther].filter(Boolean).join(', ')],
+    ['Университет', [r.uni, r.uniMajor, r.uniYear, r.uniSt].filter(Boolean).join(', ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo], ['Братьев и сестёр', r.siblings], ['О семье', r.familyInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community],
     ['Хобби', r.hobbies], ['Курит / алкоголь', r.smoke], ['Здоровье', r.health], ['Дополнительно', r.extra],
@@ -672,7 +673,7 @@ function scorePair(m, f) {
   const a = m.form || {}, b = f.form || {}, why = [], warn = [];
   let sc = 0;
   // Языки: нужен хотя бы один общий
-  const langSet = x => [...(x.langs || []).map(v => optIdx('langsO', v)).filter(i => i >= 0 && i !== 8).map(i => I.ru.langsO[i]),
+  const langSet = x => [...(x.langs || []).map(v => optIdx('langsO', v)).filter(i => i >= 0 && i !== LANG_OTHER).map(i => I.ru.langsO[i]),
     ...String(x.langsOther || '').split(/[,;]/).map(v => v.trim()).filter(Boolean)];
   const la = langSet(a), lb = langSet(b);
   if (la.length && lb.length) {
