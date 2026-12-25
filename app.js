@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225v';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225v';
-import { I } from './i18n.js?v=20261225v';
+import * as fb from './fb.js?v=20261225w';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225w';
+import { I } from './i18n.js?v=20261225w';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -377,7 +377,7 @@ function missingFor(st) {
   const r = reg, m = [], need = (ok, k) => { if (!ok) m.push(k); };
   if (st === 1) {
     need((r.refs || []).length, 'ref'); if ((r.refs || []).includes('other')) { need((r.refName || '').trim(), 'refName'); need(r.refPhone, 'refPhone'); }
-    need(r.birth, 'birth'); need(r.contact, 'contact'); need(r.bcCode, 'bCountry');
+    need(r.birth, 'birth'); need(r.height, 'height'); need(r.contact, 'contact'); need(r.bcCode, 'bCountry');
     if (r.bcCode in CODE_IDX) need(r.bRegion, 'bRegion');
     need(r.cCode, 'country');
     if (r.cCode in CODE_IDX) need(r.region, 'region'); else if (r.cCode) need((r.city || '').trim(), 'city');
@@ -387,14 +387,14 @@ function missingFor(st) {
     need(r.interNat, 'interNat');
   }
   if (st === 2) {
-    need(r.eduLevel, 'eduLevel'); need((r.school || '').trim(), 'school'); need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt');
-    (r.eduList || []).forEach((e, i) => need(e.type && (e.name || '').trim() && e.from && (e.now || e.to), 'edu' + i));
+    need(r.eduLevel, 'eduLevel'); need((r.school || '').trim(), 'school'); need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt'); if ([0, 2, 3].includes(optIdx('work', r.workSt))) { need((r.workPlace || '').trim(), 'workPlace'); need((r.job || '').trim(), 'job'); }
+    (r.eduList || []).forEach((e, i) => need(e.type && (e.name || '').trim() && (e.major || '').trim() && e.from && (e.now || e.to), 'edu' + i));
   }
   if (st === 3) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo');
     need(r.prayer, 'prayer'); if (r.g === 'm') need(r.mosque, 'mosque'); need(r.quran, 'quran'); if (r.g === 'f') need(r.hijab, 'hijab'); need(r.sohbet, 'sohbet');
     need((r.faithDaily || '').trim(), 'faithDaily'); need((r.faithValues || '').trim(), 'faithValues'); need(r.commYes, 'commYes'); if (optIdx('commO', r.commYes) === 0) need((r.community || '').trim(), 'community'); }
-  if (st === 4) need(r.smoke, 'smoke');
-  if (st === 5) { need(r.pPrev, 'pPrev'); ['want', 'pNo', 'pBehav', 'familyExp'].forEach(k => need((r[k] || '').trim(), k)); need(r.agree, 'agree'); }
+  if (st === 4) { need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); }
+  if (st === 5) { need(r.pYearFrom && r.pYearTo, 'pYear'); need(r.pPrev, 'pPrev'); need(r.when, 'when'); ['want', 'pNo', 'pBehav', 'familyExp'].forEach(k => need((r[k] || '').trim(), k)); need(r.agree, 'agree'); }
 
   return m;
 }
@@ -432,7 +432,7 @@ function regV() {
     const cs = T('countryO'), star = ' <span style="color:var(--red)">*</span>';
     body = `${refV()}
     ${fld('birth', birthV())}
-    ${inp('height', T('height'), 'number', '170', false, 3)}
+    ${inp('height', T('height'), 'number', '170', true, 3)}
     ${phoneInp('contact', T('phone'))}
     ${fld('bCountry', `<label>${T('bCountry')}${star}</label>${bcSel()}`)}
     ${reg.bcCode in CODE_IDX ? regionSel('bRegion', CODE_IDX[reg.bcCode]) : ''}
@@ -449,18 +449,18 @@ function regV() {
     <div class="grid2">${inp('school', T('schoolT'), 'text', '', true, 100)}${inp('schoolYear', T('schoolY'), 'number', '2015', true, 4)}</div>
     ${eduListV()}
     ${C('workSt', 'work', false, 'workSt', true)}
-    <div class="grid2">${inp('workPlace', T('workPlace'), 'text', '', false, 100)}${inp('job', T('jobT'), 'text', '', false, 80)}</div>`;
+    ${[0, 2, 3].includes(optIdx('work', reg.workSt)) ? `<div class="grid2">${inp('workPlace', T('workPlace'), 'text', '', true, 100)}${inp('job', T('jobT'), 'text', '', true, 80)}</div>` : ''}`;
   if (s === 3) body = `${C('marital', reg.g === 'f' ? 'maritalF' : 'maritalM', false, 'marital', true)}${C('kids', 'yesno', false, 'kids', true)}
     ${optIdx('yesno', reg.kids) === 1 ? ta('kidsInfo', T('kidsInfo'), true) : ''}
     ${C('prayer', 'prayerO', false, 'prayer', true)}${reg.g === 'm' ? C('mosque', 'mosqueO', false, 'mosque', true) : ''}${C('quran', 'quranO', false, 'quran', true)}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab', true) : ''}${C('sohbet', 'sohbetO', false, 'sohbet', true)}
     ${ta('faithDaily', T('faithDaily'), true)}${ta('faithValues', T('faithValues'), true)}${C('commYes', 'commO', false, 'commQ', true)}${optIdx('commO', reg.commYes) === 0 ? inp('community', T('commWhich'), 'text', '', true, 120) : ''}`;
   if (s === 4) body = `
-    <label>${T('aboutT')}</label><textarea maxlength="1500" placeholder="${T('aboutPh')}" oninput="A.reg('about',this.value)">${sv('about')}</textarea>
-    ${inp('hobbies', T('hobbies'), 'text', '', false, 200)}
+    ${ta('about', T('aboutT'), true, 1500, T('aboutPh'))}
+    ${inp('hobbies', T('hobbies'), 'text', '', true, 200)}
     ${C('smoke', 'smokeO', false, 'smoke', true)}
-    ${ta('health', T('health'))}`;
+    ${ta('health', T('health'), true, 800, T('noneHint'))}`;
   if (s === 5) body = `${pYearV()}
-    ${C('pPrev', 'pPrevO', false, 'pPrev', true)}${C('when', 'whenO', false, 'when')}
+    ${C('pPrev', 'pPrevO', false, 'pPrev', true)}${C('when', 'whenO', false, 'when', true)}
     ${ta('want', T('wantT'), true, 1500)}${ta('pNo', T('pNo'), true)}${ta('pBehav', T('pBehav'), true)}${ta('familyExp', T('familyExp'), true)}
     <div class="agree fld${M('agree')}"><h4>${T('agreeH')}</h4>${T('agreeP').map(p => `<p>${p}</p>`).join('')}
       <label class="agree-c"><input type="checkbox" ${reg.agree ? 'checked' : ''} onchange="A.reg('agree',this.checked)"> ${T('agreeC')}</label></div>`;
@@ -517,8 +517,8 @@ function langSel() {
 }
 function toggleLang(i) { unmiss('langs'); const o = T('langsO')[i]; reg.langs = reg.langs || []; reg.langs = reg.langs.includes(o) ? reg.langs.filter(x => x !== o) : [...reg.langs, o]; langsOpen = true; render(); }
 function pickCountry(c) { c = c || null; if (c) unmiss('country'); if (c !== reg.cCode) { reg.region = ''; reg.city = ''; } reg.cCode = c; reg.cPick = c ? (c in CODE_IDX ? CODE_IDX[c] : 5) : null; render(); }
-function ta(k, label, req = false, max = 800) {
-  return `<div class="fld${M(k)}"><label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea></div>`;
+function ta(k, label, req = false, max = 800, ph = '') {
+  return `<div class="fld${M(k)}"><label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" placeholder="${ph}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea></div>`;
 }
 // ---------- Год рождения будущего супруга: от и до, выбор из списка ----------
 let refsOpen = false;
@@ -535,9 +535,9 @@ function refToggle(id) { const c = reg.refs || []; reg.refs = c.includes(id) ? c
 function pYearV() {
   const now = new Date().getFullYear(); let o = '';
   const opts = cur => { let h = ''; for (let y = now - 18; y >= now - 75; y--) h += `<option ${+cur === y ? 'selected' : ''}>${y}</option>`; return h; };
-  return `<label>${T('pYear')}</label><div class="bd-row">
+  return `<div class="fld${M('pYear')}"><label>${T('pYear')} <span style="color:var(--red)">*</span></label><div class="bd-row">
     <select onchange="A.reg('pYearFrom',this.value)"><option value="">${T('pYearFrom')}</option>${opts(reg.pYearFrom)}</select>
-    <select onchange="A.reg('pYearTo',this.value)"><option value="">${T('pYearTo')}</option>${opts(reg.pYearTo)}</select></div>`;
+    <select onchange="A.reg('pYearTo',this.value)"><option value="">${T('pYearTo')}</option>${opts(reg.pYearTo)}</select></div></div>`;
 }
 // ---------- Учёба после школы: можно добавить несколько мест ----------
 function eduListV() {
@@ -549,7 +549,7 @@ function eduListV() {
       <div class="row" style="justify-content:space-between;align-items:center"><b class="mini">${i + 1}.</b><a class="mini" style="cursor:pointer;color:var(--red)" onclick="A.eduDel(${i})">${T('eduRemove')}</a></div>
       <label>${T('eduType')}${star}</label><select onchange="A.eduSet(${i},'type',this.value)"><option value="">${T('choose')}</option>${types.map(t => `<option ${e.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
       <label>${T('eduName')}${star}</label><input maxlength="120" value="${esc(e.name || '')}" oninput="A.eduSet(${i},'name',this.value,1)">
-      <label>${T('eduMajor')}</label><input maxlength="100" value="${esc(e.major || '')}" oninput="A.eduSet(${i},'major',this.value,1)">
+      <label>${T('eduMajor')}${star}</label><input maxlength="100" value="${esc(e.major || '')}" oninput="A.eduSet(${i},'major',this.value,1)">
       <div class="grid2"><div><label>${T('eduFrom')}${star}</label><select onchange="A.eduSet(${i},'from',this.value)"><option value="">${T('year')}</option>${yrs(1975, now, e.from)}</select></div>
       <div><label>${T('eduTo')}${e.now ? '' : star}</label><select ${e.now ? 'disabled' : ''} onchange="A.eduSet(${i},'to',this.value)"><option value="">${T('year')}</option>${yrs(1975, now + 6, e.to)}</select></div></div>
       <label class="agree-c" style="font-weight:400;margin-top:8px"><input type="checkbox" ${e.now ? 'checked' : ''} onchange="A.eduSet(${i},'now',this.checked)"> ${T('eduNow')}</label>
