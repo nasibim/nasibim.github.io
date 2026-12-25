@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225l';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225l';
-import { I } from './i18n.js?v=20261225l';
+import * as fb from './fb.js?v=20261225m';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225m';
+import { I } from './i18n.js?v=20261225m';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -375,7 +375,7 @@ function missingFor(st) {
   }
   if (st === 3) { need(r.marital, 'marital'); need(r.prayer, 'prayer'); need(r.commYes, 'commYes'); if (optIdx('commO', r.commYes) === 0) need((r.community || '').trim(), 'community'); }
   if (st === 4) need(r.smoke, 'smoke');
-  if (st === 5) need(r.pPrev, 'pPrev');
+  if (st === 5) { need(r.pPrev, 'pPrev'); ['want', 'pNo', 'pBehav', 'familyExp'].forEach(k => need((r[k] || '').trim(), k)); }
   if (st === 6) { need(r.ref, 'ref'); if (r.ref === 'other') { need((r.refName || '').trim(), 'refName'); need(r.refPhone, 'refPhone'); } need(r.agree, 'agree'); }
   return m;
 }
@@ -440,9 +440,8 @@ function regV() {
     ${C('smoke', 'smokeO', false, 'smoke', true)}
     ${ta('health', T('health'))}`;
   if (s === 5) body = `${pYearV()}
-    ${C('loc', 'locO', false, 'loc')}${C('pEdu', 'pEduO', false, 'pEdu')}${C('pPrev', 'pPrevO', false, 'pPrev', true)}${C('imp', 'impO', true, 'imp')}${C('when', 'whenO', false, 'when')}
-    <label>${T('wantT')}</label><textarea maxlength="1500" placeholder="${T('wantPh')}" oninput="A.reg('want',this.value)">${sv('want')}</textarea>
-    ${ta('pNo', T('pNo'))}${ta('pBehav', T('pBehav'))}${ta('familyExp', T('familyExp'))}`;
+    ${C('pPrev', 'pPrevO', false, 'pPrev', true)}${C('when', 'whenO', false, 'when')}
+    ${ta('want', T('wantT'), true, 1500)}${ta('pNo', T('pNo'), true)}${ta('pBehav', T('pBehav'), true)}${ta('familyExp', T('familyExp'), true)}`;
   if (s === 6) {
     const refs = S.refs[reg.g] || [];
     body = `<div class="fld${M('ref')}"><label>${T('ref')} <span style="color:var(--red)">*</span></label><p class="mini muted" style="margin:0 0 6px">${T('refHint')}</p>
@@ -506,7 +505,7 @@ function langSel() {
 function toggleLang(i) { unmiss('langs'); const o = T('langsO')[i]; reg.langs = reg.langs || []; reg.langs = reg.langs.includes(o) ? reg.langs.filter(x => x !== o) : [...reg.langs, o]; langsOpen = true; render(); }
 function pickCountry(c) { c = c || null; if (c) unmiss('country'); if (c !== reg.cCode) { reg.region = ''; reg.city = ''; } reg.cCode = c; reg.cPick = c ? (c in CODE_IDX ? CODE_IDX[c] : 5) : null; render(); }
 function ta(k, label, req = false, max = 800) {
-  return `<label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea>`;
+  return `<div class="fld${M(k)}"><label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea></div>`;
 }
 // ---------- Год рождения будущего супруга: от и до, выбор из списка ----------
 function pYearV() {
