@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261226a';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261226a';
-import { I } from './i18n.js?v=20261226a';
+import * as fb from './fb.js?v=20261226b';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261226b';
+import { I } from './i18n.js?v=20261226b';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -825,7 +825,7 @@ function scorePair(m, f) {
   }
   // Религиозная практика
   const pa = optIdx('prayerO', a.prayer), pb = optIdx('prayerO', b.prayer);
-  if (pa >= 0 && pb >= 0) { const d = Math.abs(pa - pb); sc += d === 0 ? 15 : d === 1 ? 8 : 0; if (d === 0) why.push('Одинаково читают намаз'); if (d === 2) warn.push('Разный уровень практики (намаз)'); }
+  if (pa >= 0 && pb >= 0) { const d = Math.abs(pa - pb); sc += d === 0 ? 15 : d === 1 ? 8 : 0; if (d === 0) why.push('Одинаково читают намаз'); if (d >= 2) warn.push('Разный уровень практики (намаз)'); }
   else sc += 7;
   const qa = optIdx('quranO', a.quran), qb = optIdx('quranO', b.quran); if (qa >= 0 && qa === qb) sc += 5;
   // Образование
