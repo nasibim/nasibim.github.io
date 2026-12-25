@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225k';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225k';
-import { I } from './i18n.js?v=20261225k';
+import * as fb from './fb.js?v=20261225l';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225l';
+import { I } from './i18n.js?v=20261225l';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -334,6 +334,7 @@ function startReg() {
   if (reg.nation && reg.nPick == null) { const i = optIdx('nationO', reg.nation); if (i >= 0 && i < 8) reg.nPick = i; else { reg.nPick = 8; reg.nationOther = reg.nation; } }
   regStep = (S.cand.status === 'draft' && +reg.__step >= 1 && +reg.__step <= NSTEP) ? +reg.__step : 1;
   delete reg.__step;
+  { const ny = new Date().getFullYear(); if (!reg.pYearFrom && reg.pAgeMax) reg.pYearFrom = String(ny - +reg.pAgeMax); if (!reg.pYearTo && reg.pAgeMin) reg.pYearTo = String(ny - +reg.pAgeMin); }
   if (!reg.eduList) { reg.eduList = []; if (reg.uni) reg.eduList.push({ type: T('eduTypeO')[0], name: reg.uni, major: reg.uniMajor || '', from: '', to: reg.uniYear || '', now: optIdx('uniStO', reg.uniSt) === 1 }); }
   go('reg');
 }
@@ -438,8 +439,7 @@ function regV() {
     ${inp('hobbies', T('hobbies'), 'text', '', false, 200)}
     ${C('smoke', 'smokeO', false, 'smoke', true)}
     ${ta('health', T('health'))}`;
-  if (s === 5) body = `<label>${T('pAge')}</label>
-    <div class="row" style="flex-wrap:nowrap"><input type="number" placeholder="${T('from')}" value="${sv('pAgeMin')}" oninput="A.reg('pAgeMin',this.value)"><input type="number" placeholder="${T('to')}" value="${sv('pAgeMax')}" oninput="A.reg('pAgeMax',this.value)"></div>
+  if (s === 5) body = `${pYearV()}
     ${C('loc', 'locO', false, 'loc')}${C('pEdu', 'pEduO', false, 'pEdu')}${C('pPrev', 'pPrevO', false, 'pPrev', true)}${C('imp', 'impO', true, 'imp')}${C('when', 'whenO', false, 'when')}
     <label>${T('wantT')}</label><textarea maxlength="1500" placeholder="${T('wantPh')}" oninput="A.reg('want',this.value)">${sv('want')}</textarea>
     ${ta('pNo', T('pNo'))}${ta('pBehav', T('pBehav'))}${ta('familyExp', T('familyExp'))}`;
@@ -507,6 +507,14 @@ function toggleLang(i) { unmiss('langs'); const o = T('langsO')[i]; reg.langs = 
 function pickCountry(c) { c = c || null; if (c) unmiss('country'); if (c !== reg.cCode) { reg.region = ''; reg.city = ''; } reg.cCode = c; reg.cPick = c ? (c in CODE_IDX ? CODE_IDX[c] : 5) : null; render(); }
 function ta(k, label, req = false, max = 800) {
   return `<label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea>`;
+}
+// ---------- Год рождения будущего супруга: от и до, выбор из списка ----------
+function pYearV() {
+  const now = new Date().getFullYear(); let o = '';
+  const opts = cur => { let h = ''; for (let y = now - 18; y >= now - 75; y--) h += `<option ${+cur === y ? 'selected' : ''}>${y}</option>`; return h; };
+  return `<label>${T('pYear')}</label><div class="bd-row">
+    <select onchange="A.reg('pYearFrom',this.value)"><option value="">${T('pYearFrom')}</option>${opts(reg.pYearFrom)}</select>
+    <select onchange="A.reg('pYearTo',this.value)"><option value="">${T('pYearTo')}</option>${opts(reg.pYearTo)}</select></div>`;
 }
 // ---------- Учёба после школы: можно добавить несколько мест ----------
 function eduListV() {
@@ -576,6 +584,11 @@ function nextStep() {
   if (s === 1 && +r.age < 18) return toast(T('age18'));
   if (s === 2 && (r.eduList || []).some(e => !e.now && +e.to < +e.from)) return toast(T('eduYears'));
   if (s === 3 && optIdx('commO', r.commYes) !== 0) r.community = '';
+  if (s === 5) {
+    const ny = new Date().getFullYear(); let a = +r.pYearFrom || 0, b = +r.pYearTo || 0;
+    if (a && b && a > b) { [a, b] = [b, a]; r.pYearFrom = String(a); r.pYearTo = String(b); }
+    r.pAgeMax = a ? String(ny - a) : ''; r.pAgeMin = b ? String(ny - b) : '';
+  }
   miss = new Set();
   regStep++; saveDraft(true); render(); window.scrollTo(0, 0);
 }
@@ -594,7 +607,7 @@ async function submitReg() {
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community || r.commYes],
     ['Хобби', r.hobbies], ['Курит / алкоголь', r.smoke], ['Здоровье', r.health],
     ['Был(а) в браке / с детьми — рассмотрит?', r.pPrev], ['Неприемлемо', r.pNo], ['Поведение', r.pBehav], ['Ожидания от семьи', r.familyExp],
-    ['Возраст супруга(и)', (r.pAgeMin || r.pAgeMax) ? `${r.pAgeMin || '?'}–${r.pAgeMax || '?'}` : ''], ['Где жить', r.loc], ['Образование супруга(и)', r.pEdu],
+    ['Год рождения супруга(и)', (r.pYearFrom || r.pYearTo) ? `${r.pYearFrom || '?'}–${r.pYearTo || '?'} (возраст ${r.pAgeMin || '?'}–${r.pAgeMax || '?'})` : ''], ['Где жить', r.loc], ['Образование супруга(и)', r.pEdu],
     ['Важно', j(r.imp)], ['Когда никах', r.when], ['Язык анкеты', LANG.toUpperCase()]
   ].filter(x => x[1]).map(([k, v]) => ({ k, v: String(v) }));
   const form = JSON.parse(JSON.stringify(r)); delete form.g;
