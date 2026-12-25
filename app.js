@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261226d';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261226d';
-import { I } from './i18n.js?v=20261226d';
+import * as fb from './fb.js?v=20261226e';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261226e';
+import { I } from './i18n.js?v=20261226e';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -1151,12 +1151,33 @@ window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
-  refT: refToggle, refsOpen: v => { refsOpen = v; }, eduSet, eduAdd, eduDel, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; if (i != null) unmiss('nation'); render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c) unmiss('bCountry'); if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
+  refT: refToggle, refsOpen: v => { refsOpen = v; }, eduSet, eduAdd, eduDel, a2hsClose, a2hsInstall, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; if (i != null) unmiss('nation'); render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c) unmiss('bCountry'); if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
   addMember, removeMember
 };
+// ---------- «Добавить на главный экран» ----------
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+function a2hsShow() {
+  const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /android/i.test(ua);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  let last = 0; try { last = +localStorage.getItem('a2hs_hide') || 0; } catch (e) {}
+  if (standalone || (!ios && !android) || Date.now() - last < 7 * 864e5) return;
+  const steps = ios ? T('a2hsIos') : T('a2hsAndroid');
+  $('#a2hs').innerHTML = `<div class="a2hs-back" onclick="A.a2hsClose()"></div><div class="a2hs-box">
+    <div class="a2hs-head"><img src="icons/icon-192.png" alt=""><div><b>${T('a2hsT')}</b><p>${T('a2hsP')}</p></div></div>
+    <ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px">
+      <button class="btn ghost small" onclick="A.a2hsClose()">${T('a2hsLater')}</button>
+      ${android && installEvt ? `<button class="btn small" onclick="A.a2hsInstall()">${T('a2hsInstall')}</button>` : `<button class="btn small" onclick="A.a2hsClose()">${T('a2hsOk')}</button>`}
+    </div></div>`;
+}
+function a2hsClose() { $('#a2hs').innerHTML = ''; try { localStorage.setItem('a2hs_hide', Date.now()); } catch (e) {} }
+async function a2hsInstall() { if (!installEvt) return a2hsClose(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; a2hsClose(); }
+setTimeout(a2hsShow, 3000);
 $('#menuBtn').onclick = () => $('#nav').classList.toggle('open');
 
 render();
