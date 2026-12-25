@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225q';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225q';
-import { I } from './i18n.js?v=20261225q';
+import * as fb from './fb.js?v=20261225r';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225r';
+import { I } from './i18n.js?v=20261225r';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -95,7 +95,21 @@ async function loadContacts() {
 
 // ================= Навигация и каркас =================
 function go(v) { view = v; openId = null; if (noteUnsub) { noteUnsub(); noteUnsub = null; } render(); window.scrollTo(0, 0); }
-function setLang(l) { LANG = l; try { localStorage.setItem('nasibim_lang', l); } catch (e) {} render(); }
+function setLang(l) { LANG = l; try { localStorage.setItem('nasibim_lang', l); } catch (e) {} if (view === 'reg') localizeReg(); render(); }
+// Ответы с вариантами хранятся текстом на языке сайта. При смене языка переводим их,
+// чтобы выбранные варианты не терялись и не смешивались языки.
+const OPT_FIELDS = { langs: 'langsO', move: 'moveO', interNat: 'interNatO', eduLevel: 'edu', workSt: 'work', kids: 'yesno', prayer: 'prayerO', quran: 'quranO', hijab: 'hijabO', sohbet: 'sohbetO', commYes: 'commO', smoke: 'smokeO', pPrev: 'pPrevO', when: 'whenO' };
+function localizeReg() {
+  const tr = (key, v) => { const i = optIdx(key, v); return i >= 0 ? T(key)[i] : v; };
+  for (const [f, key] of Object.entries(OPT_FIELDS)) {
+    if (Array.isArray(reg[f])) reg[f] = [...new Set(reg[f].map(v => tr(key, v)))];
+    else if (reg[f]) reg[f] = tr(key, reg[f]);
+  }
+  if (reg.marital) { const mk = reg.g === 'f' ? 'maritalF' : 'maritalM'; const i = Math.max(optIdx('maritalM', reg.marital), optIdx('maritalF', reg.marital)); if (i >= 0) reg.marital = T(mk)[i]; }
+  if (reg.region && reg.cCode === 'KG') reg.region = tr('regionO', reg.region);
+  if (reg.bRegion && reg.bcCode === 'KG') reg.bRegion = tr('regionO', reg.bRegion);
+  (reg.eduList || []).forEach(e => { if (e.type) e.type = tr('eduTypeO', e.type); });
+}
 async function logout() { await fb.logOut(); view = 'home'; }
 
 function render() {
@@ -334,6 +348,7 @@ function startReg() {
   if (reg.nation && reg.nPick == null) { const i = optIdx('nationO', reg.nation); if (i >= 0 && i < 8) reg.nPick = i; else { reg.nPick = 8; reg.nationOther = reg.nation; } }
   regStep = (S.cand.status === 'draft' && +reg.__step >= 1) ? Math.min(+reg.__step, NSTEP) : 1;
   delete reg.__step;
+  localizeReg();
   if (!reg.refs) reg.refs = reg.ref ? [].concat(reg.ref) : [];
   { const ny = new Date().getFullYear(); if (!reg.pYearFrom && reg.pAgeMax) reg.pYearFrom = String(ny - +reg.pAgeMax); if (!reg.pYearTo && reg.pAgeMin) reg.pYearTo = String(ny - +reg.pAgeMin); }
   if (!reg.eduList) { reg.eduList = []; if (reg.uni) reg.eduList.push({ type: T('eduTypeO')[0], name: reg.uni, major: reg.uniMajor || '', from: '', to: reg.uniYear || '', now: optIdx('uniStO', reg.uniSt) === 1 }); }
