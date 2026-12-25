@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225c';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225c';
-import { I } from './i18n.js?v=20261225c';
+import * as fb from './fb.js?v=20261225d';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225d';
+import { I } from './i18n.js?v=20261225d';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -120,6 +120,7 @@ function render() {
   if (!S.booted && ['cab', 'reg', 'team'].includes(view)) html = `<p class="loading">${T('loading')}</p>`;
   else html = (views[view] || homeV)();
   $('#app').innerHTML = html;
+  if (view === 'reg') saveDraft();
 }
 
 // ================= Главная =================
@@ -264,12 +265,13 @@ function refName(c) {
   if (c.ref === 'other') return c.refName || '';
   const r = [...S.refs.m, ...S.refs.f].find(x => x.id === c.ref); return r ? r.name : '';
 }
+const resumable = c => c.status === 'draft' && c.form && Object.keys(c.form).some(k => !['g', '__step', 'traits', 'langs', 'imp'].includes(k) && c.form[k] !== '' && c.form[k] != null);
 function cabApp(c) {
   const draft = c.status === 'draft';
   return `<div class="card"><p class="muted" style="margin:0 0 8px">${T('stTitle')}</p>
-    <span class="pill ${STC[c.status]}">${T('st')[c.status] || ''}</span><p style="margin:10px 0 0">${T('stMsg')[c.status] || ''}</p>
+    <span class="pill ${STC[c.status]}">${T('st')[c.status] || ''}</span><p style="margin:10px 0 0">${draft && resumable(c) ? `<b>${T('resumeT')}</b><br>${T('resumeP').replace('{n}', c.form.__step || 1)}` : (T('stMsg')[c.status] || '')}</p>
     <div class="row" style="margin-top:12px">
-      ${draft ? `<button class="btn" onclick="A.startReg()">${T('fillApp')}</button>` : (c.status !== 'pause' ? `<button class="btn ghost small" onclick="A.startReg()">${T('editApp')}</button>` : '')}
+      ${draft ? `<button class="btn" onclick="A.startReg()">${resumable(c) ? T('resumeBtn') : T('fillApp')}</button>` : (c.status !== 'pause' ? `<button class="btn ghost small" onclick="A.startReg()">${T('editApp')}</button>` : '')}
     </div></div>
   ${draft ? '' : `<div class="card"><h3>${T('myApp')}</h3><dl class="kv">
     <dt>${T('name')}</dt><dd>${esc(c.name)} ${esc(c.surname || '')}${c.age ? ', ' + esc(c.age) : ''}</dd><dt>${T('email')}</dt><dd>${esc(c.email || '')}</dd>
@@ -309,6 +311,18 @@ async function answer(pid, v) {
 }
 
 // ================= Анкета (6 шагов) =================
+// ---------- Черновик анкеты: сохраняется сам, чтобы можно было продолжить позже ----------
+let draftTimer = null;
+function saveDraft(now) {
+  if (S.role !== 'cand' || !S.cand || S.cand.status !== 'draft' || view !== 'reg') return;
+  clearTimeout(draftTimer);
+  const doSave = () => {
+    const form = JSON.parse(JSON.stringify({ ...reg, __step: regStep }));
+    fb.update('candidates/' + S.user.uid, { form, updatedAt: fb.now() }).catch(e => console.warn('draft save', e));
+  };
+  if (now) doSave(); else draftTimer = setTimeout(doSave, 1500);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveDraft(true); });
 function startReg() {
   if (S.role !== 'cand' || !S.cand) { go('signup'); return; }
   reg = S.cand.form ? JSON.parse(JSON.stringify(S.cand.form)) : { traits: [], langs: [], imp: [] };
@@ -318,7 +332,9 @@ function startReg() {
   if (reg.country && !reg.cCode) { reg.cCode = findCode(reg.country); reg.cPick = reg.cCode ? (reg.cCode in CODE_IDX ? CODE_IDX[reg.cCode] : 5) : null; }
   if (reg.bCountry && !reg.bcCode) reg.bcCode = findCode(reg.bCountry);
   if (reg.nation && reg.nPick == null) { const i = optIdx('nationO', reg.nation); if (i >= 0 && i < 8) reg.nPick = i; else { reg.nPick = 8; reg.nationOther = reg.nation; } }
-  regStep = 1; go('reg');
+  regStep = (S.cand.status === 'draft' && +reg.__step >= 1 && +reg.__step <= NSTEP) ? +reg.__step : 1;
+  delete reg.__step;
+  go('reg');
 }
 const sv = k => esc(reg[k] || '');
 function inp(k, label, type = 'text', ph = '', req = false, max = 120) {
@@ -333,6 +349,7 @@ function setPhone(k, el) {
   const clean = el.value.replace(/[^\d\s()-]/g, '');
   if (clean !== el.value) el.value = clean;
   reg[k] = clean.trim() ? '+' + clean.trim() : '';
+  saveDraft();
 }
 function C(k, optKey, multi, labelKey, req) {
   const opts = T(optKey); CH[k] = opts;
@@ -490,8 +507,8 @@ function bDay(d) {
   const y = reg.bY || by, m = reg.bM || bm;
   reg.birth = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; reg.bY = y; reg.bM = m; reg.bOpen = false; render();
 }
-function setReg(k, v, rerender) { reg[k] = v; if (rerender) render(); }
-function prevStep() { if (regStep === 1) go('cab'); else { regStep--; render(); window.scrollTo(0, 0); } }
+function setReg(k, v, rerender) { reg[k] = v; if (rerender) render(); else saveDraft(); }
+function prevStep() { if (regStep === 1) { saveDraft(true); go('cab'); } else { regStep--; saveDraft(true); render(); window.scrollTo(0, 0); } }
 function nextStep() {
   const r = reg, s = regStep;
   if (s === 1) {
@@ -515,9 +532,10 @@ function nextStep() {
   if (s === 3 && (!r.marital || !r.prayer)) return toast(T('req'));
   if (s === 4 && !r.smoke) return toast(T('req'));
   if (s === 5 && !r.pPrev) return toast(T('req'));
-  regStep++; render(); window.scrollTo(0, 0);
+  regStep++; saveDraft(true); render(); window.scrollTo(0, 0);
 }
 async function submitReg() {
+  clearTimeout(draftTimer);
   const r = reg, c = S.cand;
   if (!r.ref || (r.ref === 'other' && (!r.refName || !r.refPhone))) return toast(T('req'));
   if (!r.agree) return toast(T('agreeReq'));
