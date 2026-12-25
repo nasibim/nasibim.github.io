@@ -204,3 +204,8 @@ textarea{min-height:80px;resize:vertical}
 .fld.miss input:not([type=checkbox]),.fld.miss select,.fld.miss textarea,.fld.miss .phone,.fld.miss .msel summary{border-color:var(--red);background:#fff7f6}
 .fld.miss .chip{border-color:#e2a59f}
 .edu-item.miss,.agree.miss{border-color:var(--red)}
+.agree{background:#fbe9e7;border:1.5px solid #c0392b}
+.agree h4{color:#a93226;font-size:16px;text-transform:uppercase;letter-spacing:.03em}
+.agree p{font-weight:600;color:#5a1f18}
+.agree-c{color:#a93226;font-size:15px}
+.agree-c input{accent-color:#a93226}

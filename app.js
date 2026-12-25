@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225m';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225m';
-import { I } from './i18n.js?v=20261225m';
+import * as fb from './fb.js?v=20261225o';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225o';
+import { I } from './i18n.js?v=20261225o';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -18,7 +18,7 @@ let view = 'home', tab = 'cands', filter = 'all', openId = null, cabTab = 'app';
 let reg = {}, regStep = 1, su = {}, pairDraft = { m: '', f: '' }, semOpen = null, bookFilter = 'all', prosFilter = 'all', prosForm = false;
 let unsubs = [], noteUnsub = null, CH = {};
 
-const NSTEP = 6;
+const NSTEP = 5;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STC = { draft: 'p-draft', new: 'p-new', check: 'p-check', ok: 'p-ok', no: 'p-no', pause: 'p-pause' };
@@ -269,7 +269,7 @@ const resumable = c => c.status === 'draft' && c.form && Object.keys(c.form).som
 function cabApp(c) {
   const draft = c.status === 'draft';
   return `<div class="card"><p class="muted" style="margin:0 0 8px">${T('stTitle')}</p>
-    <span class="pill ${STC[c.status]}">${T('st')[c.status] || ''}</span><p style="margin:10px 0 0">${draft && resumable(c) ? `<b>${T('resumeT')}</b><br>${T('resumeP').replace('{n}', c.form.__step || 1)}` : (T('stMsg')[c.status] || '')}</p>
+    <span class="pill ${STC[c.status]}">${T('st')[c.status] || ''}</span><p style="margin:10px 0 0">${draft && resumable(c) ? `<b>${T('resumeT')}</b><br>${T('resumeP').replace('{n}', Math.min(c.form.__step || 1, NSTEP)).replace('{t}', NSTEP)}` : (T('stMsg')[c.status] || '')}</p>
     <div class="row" style="margin-top:12px">
       ${draft ? `<button class="btn" onclick="A.startReg()">${resumable(c) ? T('resumeBtn') : T('fillApp')}</button>` : (c.status !== 'pause' ? `<button class="btn ghost small" onclick="A.startReg()">${T('editApp')}</button>` : '')}
     </div></div>
@@ -332,7 +332,7 @@ function startReg() {
   if (reg.country && !reg.cCode) { reg.cCode = findCode(reg.country); reg.cPick = reg.cCode ? (reg.cCode in CODE_IDX ? CODE_IDX[reg.cCode] : 5) : null; }
   if (reg.bCountry && !reg.bcCode) reg.bcCode = findCode(reg.bCountry);
   if (reg.nation && reg.nPick == null) { const i = optIdx('nationO', reg.nation); if (i >= 0 && i < 8) reg.nPick = i; else { reg.nPick = 8; reg.nationOther = reg.nation; } }
-  regStep = (S.cand.status === 'draft' && +reg.__step >= 1 && +reg.__step <= NSTEP) ? +reg.__step : 1;
+  regStep = (S.cand.status === 'draft' && +reg.__step >= 1) ? Math.min(+reg.__step, NSTEP) : 1;
   delete reg.__step;
   { const ny = new Date().getFullYear(); if (!reg.pYearFrom && reg.pAgeMax) reg.pYearFrom = String(ny - +reg.pAgeMax); if (!reg.pYearTo && reg.pAgeMin) reg.pYearTo = String(ny - +reg.pAgeMin); }
   if (!reg.eduList) { reg.eduList = []; if (reg.uni) reg.eduList.push({ type: T('eduTypeO')[0], name: reg.uni, major: reg.uniMajor || '', from: '', to: reg.uniYear || '', now: optIdx('uniStO', reg.uniSt) === 1 }); }
@@ -360,6 +360,7 @@ const fld = (k, html) => `<div class="fld${M(k)}">${html}</div>`;
 function missingFor(st) {
   const r = reg, m = [], need = (ok, k) => { if (!ok) m.push(k); };
   if (st === 1) {
+    need(r.ref, 'ref'); if (r.ref === 'other') { need((r.refName || '').trim(), 'refName'); need(r.refPhone, 'refPhone'); }
     need(r.birth, 'birth'); need(r.contact, 'contact'); need(r.bcCode, 'bCountry');
     if (r.bcCode in CODE_IDX) need(r.bRegion, 'bRegion');
     need(r.cCode, 'country');
@@ -375,8 +376,8 @@ function missingFor(st) {
   }
   if (st === 3) { need(r.marital, 'marital'); need(r.prayer, 'prayer'); need(r.commYes, 'commYes'); if (optIdx('commO', r.commYes) === 0) need((r.community || '').trim(), 'community'); }
   if (st === 4) need(r.smoke, 'smoke');
-  if (st === 5) { need(r.pPrev, 'pPrev'); ['want', 'pNo', 'pBehav', 'familyExp'].forEach(k => need((r[k] || '').trim(), k)); }
-  if (st === 6) { need(r.ref, 'ref'); if (r.ref === 'other') { need((r.refName || '').trim(), 'refName'); need(r.refPhone, 'refPhone'); } need(r.agree, 'agree'); }
+  if (st === 5) { need(r.pPrev, 'pPrev'); ['want', 'pNo', 'pBehav', 'familyExp'].forEach(k => need((r[k] || '').trim(), k)); need(r.agree, 'agree'); }
+
   return m;
 }
 function showMissing(list, msg) {
@@ -411,7 +412,8 @@ function regV() {
   let body = '';
   if (s === 1) {
     const cs = T('countryO'), star = ' <span style="color:var(--red)">*</span>';
-    body = `${fld('birth', birthV())}
+    body = `${refV()}
+    ${fld('birth', birthV())}
     ${inp('height', T('height'), 'number', '170', false, 3)}
     ${phoneInp('contact', T('phone'))}
     ${fld('bCountry', `<label>${T('bCountry')}${star}</label>${bcSel()}`)}
@@ -441,16 +443,9 @@ function regV() {
     ${ta('health', T('health'))}`;
   if (s === 5) body = `${pYearV()}
     ${C('pPrev', 'pPrevO', false, 'pPrev', true)}${C('when', 'whenO', false, 'when')}
-    ${ta('want', T('wantT'), true, 1500)}${ta('pNo', T('pNo'), true)}${ta('pBehav', T('pBehav'), true)}${ta('familyExp', T('familyExp'), true)}`;
-  if (s === 6) {
-    const refs = S.refs[reg.g] || [];
-    body = `<div class="fld${M('ref')}"><label>${T('ref')} <span style="color:var(--red)">*</span></label><p class="mini muted" style="margin:0 0 6px">${T('refHint')}</p>
-    <div class="chips">${refs.map(r => `<button type="button" class="chip ${reg.ref === r.id ? 'on' : ''}" onclick="A.reg('ref','${r.id}',1)">${esc(r.name)}</button>`).join('')}
-      <button type="button" class="chip ${reg.ref === 'other' ? 'on' : ''}" onclick="A.reg('ref','other',1)">${T('refOther')}</button></div></div>
-    ${reg.ref === 'other' ? `<div class="grid2">${inp('refName', T('refName'), 'text', '', true, 80)}${phoneInp('refPhone', T('refPhone'))}</div>` : ''}
+    ${ta('want', T('wantT'), true, 1500)}${ta('pNo', T('pNo'), true)}${ta('pBehav', T('pBehav'), true)}${ta('familyExp', T('familyExp'), true)}
     <div class="agree fld${M('agree')}"><h4>${T('agreeH')}</h4>${T('agreeP').map(p => `<p>${p}</p>`).join('')}
       <label class="agree-c"><input type="checkbox" ${reg.agree ? 'checked' : ''} onchange="A.reg('agree',this.checked)"> ${T('agreeC')}</label></div>`;
-  }
   return `<div class="card wiz">${head}${body}
     <div class="row" style="margin-top:18px;justify-content:space-between">
       <button class="btn ghost" onclick="A.prevStep()">← ${T('back')}</button>
@@ -508,6 +503,12 @@ function ta(k, label, req = false, max = 800) {
   return `<div class="fld${M(k)}"><label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea></div>`;
 }
 // ---------- Год рождения будущего супруга: от и до, выбор из списка ----------
+function refV() {
+  const refs = S.refs[reg.g] || [], star = ' <span style="color:var(--red)">*</span>';
+  return `<div class="fld${M('ref')}"><label>${T('ref')}${star}</label><p class="mini muted" style="margin:0 0 6px">${T('refHint')}</p>
+    <select onchange="A.reg('ref',this.value,1)"><option value="">${T('choose')}</option>${refs.map(r => `<option value="${r.id}" ${reg.ref === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}<option value="other" ${reg.ref === 'other' ? 'selected' : ''}>${T('refOther')}</option></select></div>
+    ${reg.ref === 'other' ? `<div class="grid2">${inp('refName', T('refName'), 'text', '', true, 80)}${phoneInp('refPhone', T('refPhone'))}</div>` : ''}`;
+}
 function pYearV() {
   const now = new Date().getFullYear(); let o = '';
   const opts = cur => { let h = ''; for (let y = now - 18; y >= now - 75; y--) h += `<option ${+cur === y ? 'selected' : ''}>${y}</option>`; return h; };
@@ -594,8 +595,10 @@ function nextStep() {
 async function submitReg() {
   clearTimeout(draftTimer);
   const r = reg, c = S.cand;
-  const m = missingFor(6);
-  if (m.length) return showMissing(m, m.length === 1 && m[0] === 'agree' ? T('agreeReq') : T('reqRed'));
+  { const ny = new Date().getFullYear(); let a = +r.pYearFrom || 0, b = +r.pYearTo || 0;
+    if (a && b && a > b) { [a, b] = [b, a]; r.pYearFrom = String(a); r.pYearTo = String(b); }
+    r.pAgeMax = a ? String(ny - a) : ''; r.pAgeMin = b ? String(ny - b) : ''; }
+  for (let st = 1; st <= NSTEP; st++) { const m = missingFor(st); if (m.length) { if (st !== regStep) { regStep = st; } return showMissing(m, m.length === 1 && m[0] === 'agree' ? T('agreeReq') : T('reqRed')); } }
   miss = new Set();
   r.agreedAt = new Date().toISOString();
   const j = a => (a || []).join(', ');
@@ -912,11 +915,12 @@ async function closePair(id, result) {
 function refsV() {
   const col = g => `<div class="card"><h3>${g === 'm' ? 'Для братьев' : 'Для сестёр'}</h3>
     ${(S.refs[g] || []).map(r => `<div class="row" style="justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 0">
-      <div><b>${esc(r.name)}</b> <span class="mini muted">${esc(r.city || '')}</span><div class="mini">${esc((S.refsPriv.phones || {})[r.id] || '')}</div></div>
+      <div><b>${esc(r.name)}</b> <span class="mini muted">${esc(r.city || '')}</span><div class="mini">${esc([(S.refsPriv.phones || {})[r.id], (S.refsPriv.emails || {})[r.id]].filter(Boolean).join(' · '))}</div></div>
       <button class="btn small ghost" onclick="A.delRef('${g}','${r.id}')">Удалить</button></div>`).join('') || '<p class="muted mini">Пока никого</p>'}</div>`;
   return `<div class="card"><h3>Добавить рекомендателя</h3>
-    <p class="mini muted">Кандидаты видят только имя и город. Телефон видит только команда.</p>
+    <p class="mini muted">Кандидаты видят только имя. Телефон и email видит только команда. На email приходит уведомление, когда кандидат выбирает этого рекомендателя.</p>
     <div class="grid2"><div><label>Имя</label><input id="rf_name" maxlength="80" placeholder="Например: Азамат ага"></div><div><label>Город</label><input id="rf_city" maxlength="60"></div></div>
+    <div class="grid2"><div><label>Email (для уведомлений)</label><input id="rf_email" type="email" maxlength="80"></div><div></div></div>
     <div class="grid2"><div><label>Телефон</label><input id="rf_phone" maxlength="30"></div><div><label>Для кого</label><select id="rf_g"><option value="m">Для братьев</option><option value="f">Для сестёр</option></select></div></div>
     <div class="row" style="margin-top:12px"><button class="btn" onclick="A.addRef()">Добавить</button></div></div>
     <div class="grid2">${col('m')}${col('f')}</div>`;
@@ -926,14 +930,16 @@ async function addRef() {
   const g = $('#rf_g').value, id = 'r' + Date.now().toString(36);
   const refs = { m: [...S.refs.m], f: [...S.refs.f] }; refs[g].push({ id, name, city: $('#rf_city').value.trim() });
   const phones = { ...(S.refsPriv.phones || {}), [id]: $('#rf_phone').value.trim() };
-  await safe(() => fb.batch([{ op: 'set', path: 'settings/referrers', data: refs }, { op: 'set', path: 'settings/referrersPrivate', data: { phones } }]), 'Не удалось сохранить');
+  const emails = { ...(S.refsPriv.emails || {}), [id]: $('#rf_email').value.trim().toLowerCase() };
+  await safe(() => fb.batch([{ op: 'set', path: 'settings/referrers', data: refs }, { op: 'set', path: 'settings/referrersPrivate', data: { phones, emails } }]), 'Не удалось сохранить');
   toast('Добавлено');
 }
 async function delRef(g, id) {
   if (!confirm('Удалить рекомендателя?')) return;
   const refs = { m: S.refs.m.filter(r => r.id !== id), f: S.refs.f.filter(r => r.id !== id) };
   const phones = { ...(S.refsPriv.phones || {}) }; delete phones[id];
-  await safe(() => fb.batch([{ op: 'set', path: 'settings/referrers', data: refs }, { op: 'set', path: 'settings/referrersPrivate', data: { phones } }]), 'Не удалось сохранить');
+  const emails = { ...(S.refsPriv.emails || {}) }; delete emails[id];
+  await safe(() => fb.batch([{ op: 'set', path: 'settings/referrers', data: refs }, { op: 'set', path: 'settings/referrersPrivate', data: { phones, emails } }]), 'Не удалось сохранить');
 }
 
 // ---------- Будущие кандидаты ----------
