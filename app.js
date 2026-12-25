@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224z';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224z';
-import { I } from './i18n.js?v=20261224z';
+import * as fb from './fb.js?v=20261225a';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225a';
+import { I } from './i18n.js?v=20261225a';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -460,11 +460,11 @@ function birthV() {
   const y = reg.bY || by || '', m = reg.bM || bm || '';
   const now = new Date().getFullYear(), years = []; for (let i = now - 18; i >= now - 75; i--) years.push(i);
   let cal = '';
-  if (y && m) {
+  if (y && m && (!reg.birth || reg.bOpen)) {
     const first = (new Date(y, m - 1, 1).getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
     cal = `<div class="cal">${T('wd').map(w => `<span class="wd">${w}</span>`).join('')}${'<span></span>'.repeat(first)}${Array.from({ length: days }, (_, i) => i + 1).map(d => `<button type="button" class="${by === +y && bm === +m && bd === d ? 'on' : ''}" onclick="A.bDay(${d})">${d}</button>`).join('')}</div>`;
   }
-  const chosen = reg.birth ? `<p class="mini" style="margin:8px 0 0">✓ ${bd} ${T('months')[bm - 1]} ${by} · ${ageFrom(reg.birth)} ${T('ageY')}</p>` : (y && m ? `<p class="mini muted" style="margin:6px 0 0">${T('pickDay')}</p>` : '');
+  const chosen = reg.birth ? `<p class="mini" style="margin:8px 0 0">✓ ${bd} ${T('months')[bm - 1]} ${by} · ${ageFrom(reg.birth)} ${T('ageY')}${reg.bOpen ? '' : ` · <a onclick="A.bEdit()" style="cursor:pointer;text-decoration:underline">${T('edit')}</a>`}</p>` : (y && m ? `<p class="mini muted" style="margin:6px 0 0">${T('pickDay')}</p>` : '');
   return `<label>${T('birth')} <span style="color:var(--red)">*</span></label>
     <div class="bd-row"><select onchange="A.bSet('bY',this.value)"><option value="">${T('year')}</option>${years.map(v => `<option ${+y === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
     <select onchange="A.bSet('bM',this.value)"><option value="">${T('month')}</option>${T('months').map((v, i) => `<option value="${i + 1}" ${+m === i + 1 ? 'selected' : ''}>${v}</option>`).join('')}</select></div>${cal}${chosen}`;
@@ -477,7 +477,7 @@ function bSet(k, v) {
 function bDay(d) {
   const [by, bm] = (reg.birth || '').split('-').map(Number);
   const y = reg.bY || by, m = reg.bM || bm;
-  reg.birth = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; reg.bY = y; reg.bM = m; render();
+  reg.birth = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; reg.bY = y; reg.bM = m; reg.bOpen = false; render();
 }
 function setReg(k, v, rerender) { reg[k] = v; if (rerender) render(); }
 function prevStep() { if (regStep === 1) go('cab'); else { regStep--; render(); window.scrollTo(0, 0); } }
@@ -1034,7 +1034,7 @@ window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
-  bSet, bDay, country: pickCountry, nat: i => { reg.nPick = i; render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
+  bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
