@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261226i';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261226i';
-import { I } from './i18n.js?v=20261226i';
+import * as fb from './fb.js?v=20261227a';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227a';
+import { I } from './i18n.js?v=20261227a';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -18,7 +18,7 @@ let view = 'home', tab = 'cands', filter = 'all', openId = null, cabTab = 'app';
 let reg = {}, regStep = 1, su = {}, pairDraft = { m: '', f: '' }, semOpen = null, bookFilter = 'all', prosFilter = 'all', prosForm = false;
 let unsubs = [], noteUnsub = null, CH = {};
 
-const NSTEP = 5;
+const NSTEP = 6;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STC = { draft: 'p-draft', new: 'p-new', check: 'p-check', ok: 'p-ok', no: 'p-no', pause: 'p-pause' };
@@ -376,8 +376,8 @@ const M = k => miss.has(k) ? ' miss' : '';
 const fld = (k, html) => `<div class="fld${M(k)}">${html}</div>`;
 function missingFor(st) {
   const r = reg, m = [], need = (ok, k) => { if (!ok) m.push(k); };
-  if (st === 1) {
-    need((r.refs || []).length, 'ref'); if ((r.refs || []).includes('other')) { need((r.refName || '').trim(), 'refName'); need(r.refPhone, 'refPhone'); }
+  if (st === 1) { need((r.refs || []).length, 'ref'); if ((r.refs || []).includes('other')) { need((r.refName || '').trim(), 'refName'); need(r.refPhone, 'refPhone'); } }
+  if (st === 2) {
     need(r.birth, 'birth'); need(r.height, 'height'); need(r.weight, 'weight'); need(r.contact, 'contact'); need(r.bcCode, 'bCountry');
     if (r.bcCode in CODE_IDX) need(r.bRegion, 'bRegion');
     need(r.cCode, 'country');
@@ -387,15 +387,15 @@ function missingFor(st) {
     if ((r.langs || []).some(x => optIdx('langsO', x) === LANG_OTHER)) need((r.langsOther || '').trim(), 'langsOther');
     need(r.interNat, 'interNat');
   }
-  if (st === 2) {
+  if (st === 3) {
     need(r.eduLevel, 'eduLevel'); need((r.school || '').trim(), 'school'); need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt'); if ([0, 2, 3].includes(optIdx('work', r.workSt))) { need((r.workPlace || '').trim(), 'workPlace'); need((r.job || '').trim(), 'job'); }
     (r.eduList || []).forEach((e, i) => need(e.type && (e.name || '').trim() && (e.major || '').trim() && e.from && (e.now || e.to), 'edu' + i));
   }
-  if (st === 3) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); need(r.ph_full, 'ph_full'); need(r.ph_face, 'ph_face'); }
-  if (st === 4) { 
+  if (st === 4) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); need(r.ph_full, 'ph_full'); need(r.ph_face, 'ph_face'); }
+  if (st === 5) { 
     need(r.prayer, 'prayer'); if (r.g === 'm') need(r.mosque, 'mosque'); need(r.quran, 'quran'); if (r.g === 'f') need(r.hijab, 'hijab'); need(r.sohbet, 'sohbet');
     need((r.faithDaily || '').trim(), 'faithDaily'); need((r.faithValues || '').trim(), 'faithValues'); need(r.commYes, 'commYes'); if (optIdx('commO', r.commYes) === 0) need((r.community || '').trim(), 'community'); }
-  if (st === 5) { need(r.pYearFrom && r.pYearTo, 'pYear'); need(r.pPrev, 'pPrev'); need(r.when, 'when'); ['want', 'pNo', 'pBehav', 'familyExp'].forEach(k => need((r[k] || '').trim(), k)); need(r.agree, 'agree'); }
+  if (st === 6) { need(r.pYearFrom && r.pYearTo, 'pYear'); need(r.pPrev, 'pPrev'); need(r.when, 'when'); ['want', 'pNo', 'pBehav', 'familyExp'].forEach(k => need((r[k] || '').trim(), k)); need(r.agree, 'agree'); }
 
   return m;
 }
@@ -427,12 +427,12 @@ function regV() {
   const s = regStep;
   const head = `<span class="mini muted">${T('step')} ${s} ${T('of')} ${NSTEP}</span>
     <div class="steps">${Array.from({ length: NSTEP }, (_, i) => `<span class="${i < s ? 'on' : ''}"></span>`).join('')}</div>
-    <h2 style="margin:6px 0 2px">${T('p' + s)}</h2>`;
+    <h2 style="margin:6px 0 2px">${T(['p6', 'p1', 'p2', 'p3', 'p4', 'p5'][s - 1])}</h2>`;
   let body = '';
-  if (s === 1) {
+  if (s === 1) body = refV();
+  if (s === 2) {
     const cs = T('countryO'), star = ' <span style="color:var(--red)">*</span>';
-    body = `${refV()}
-    ${fld('birth', birthV())}
+    body = `    ${fld('birth', birthV())}
     <div class="grid2">${inp('height', T('height'), 'number', '170', true, 3)}${inp('weight', T('weight'), 'number', '60', true, 3)}</div>
     ${phoneInp('contact', T('phone'))}
     ${fld('bCountry', `<label>${T('bCountry')}${star}</label>${bcSel()}`)}
@@ -446,21 +446,21 @@ function regV() {
     ${(reg.langs || []).some(x => optIdx('langsO', x) === LANG_OTHER) ? inp('langsOther', T('langsOther'), 'text', '', true, 120) : ''}
     ${C('interNat', 'interNatO', false, 'interNat', true)}`;
   }
-  if (s === 2) body = `${C('eduLevel', 'edu', false, 'eduLevel', true)}
+  if (s === 3) body = `${C('eduLevel', 'edu', false, 'eduLevel', true)}
     <div class="grid2">${inp('school', T('schoolT'), 'text', '', true, 100)}${inp('schoolYear', T('schoolY'), 'number', '2015', true, 4)}</div>
     ${eduListV()}
     ${C('workSt', 'work', false, 'workSt', true)}
     ${[0, 2, 3].includes(optIdx('work', reg.workSt)) ? `<div class="grid2">${inp('workPlace', T('workPlace'), 'text', '', true, 100)}${inp('job', T('jobT'), 'text', '', true, 80)}</div>` : ''}`;
-  if (s === 3) body = `${C('marital', reg.g === 'f' ? 'maritalF' : 'maritalM', false, 'marital', true)}${C('kids', 'yesno', false, 'kids', true)}
+  if (s === 4) body = `${C('marital', reg.g === 'f' ? 'maritalF' : 'maritalM', false, 'marital', true)}${C('kids', 'yesno', false, 'kids', true)}
     ${optIdx('yesno', reg.kids) === 1 ? ta('kidsInfo', T('kidsInfo'), true) : ''}
     ${ta('about', T('aboutT'), true, 1500, T('aboutPh'))}
     ${inp('hobbies', T('hobbies'), 'text', '', true, 200)}
     ${C('smoke', 'smokeO', false, 'smoke', true)}
     ${ta('health', T('health'), true, 800, T('noneHint'))}
     ${photosV()}`;
-  if (s === 4) body = `${C('prayer', 'prayerO', false, 'prayer', true)}${reg.g === 'm' ? C('mosque', 'mosqueO', false, 'mosque', true) : ''}${C('quran', 'quranO', false, 'quran', true)}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab', true) : ''}${C('sohbet', 'sohbetO', false, 'sohbet', true)}
+  if (s === 5) body = `${C('prayer', 'prayerO', false, 'prayer', true)}${reg.g === 'm' ? C('mosque', 'mosqueO', false, 'mosque', true) : ''}${C('quran', 'quranO', false, 'quran', true)}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab', true) : ''}${C('sohbet', 'sohbetO', false, 'sohbet', true)}
     ${ta('faithDaily', T('faithDaily'), true)}${ta('faithValues', T('faithValues'), true)}${C('commYes', 'commO', false, 'commQ', true)}${optIdx('commO', reg.commYes) === 0 ? inp('community', T('commWhich'), 'text', '', true, 120) : ''}`;
-  if (s === 5) body = `${pYearV()}
+  if (s === 6) body = `${pYearV()}
     ${C('pPrev', 'pPrevO', false, 'pPrev', true)}${C('when', 'whenO', false, 'when', true)}
     ${ta('want', T('wantT'), true, 1500)}${ta('pNo', T('pNo'), true)}${ta('pBehav', T('pBehav'), true)}${ta('familyExp', T('familyExp'), true)}
     <div class="agree fld${M('agree')}"><h4>${T('agreeH')}</h4>${T('agreeP').map(p => `<p>${p}</p>`).join('')}
@@ -628,7 +628,7 @@ function setReg(k, v, rerender) { reg[k] = v; if (v !== '' && v != null) unmiss(
 function prevStep() { miss = new Set(); if (regStep === 1) { saveDraft(true); go('cab'); } else { regStep--; saveDraft(true); render(); window.scrollTo(0, 0); } }
 function nextStep() {
   const r = reg, s = regStep;
-  if (s === 1) {
+  if (s === 2) {
     r.country = r.cCode ? cName(r.cCode) : '';
     if (r.cPick === 5 || r.cPick == null) r.region = ''; else r.city = r.region || '';
     if (!(r.bcCode in CODE_IDX)) r.bRegion = '';
@@ -639,10 +639,10 @@ function nextStep() {
   }
   const m = missingFor(s);
   if (m.length) return showMissing(m);
-  if (s === 1 && +r.age < 18) return toast(T('age18'));
-  if (s === 2 && (r.eduList || []).some(e => !e.now && +e.to < +e.from)) return toast(T('eduYears'));
-  if (s === 4 && optIdx('commO', r.commYes) !== 0) r.community = '';
-  if (s === 5) {
+  if (s === 2 && +r.age < 18) return toast(T('age18'));
+  if (s === 3 && (r.eduList || []).some(e => !e.now && +e.to < +e.from)) return toast(T('eduYears'));
+  if (s === 5 && optIdx('commO', r.commYes) !== 0) r.community = '';
+  if (s === 6) {
     const ny = new Date().getFullYear(); let a = +r.pYearFrom || 0, b = +r.pYearTo || 0;
     if (a && b && a > b) { [a, b] = [b, a]; r.pYearFrom = String(a); r.pYearTo = String(b); }
     r.pAgeMax = a ? String(ny - a) : ''; r.pAgeMin = b ? String(ny - b) : '';
@@ -1189,7 +1189,7 @@ window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
-  refT: refToggle, refsOpen: v => { refsOpen = v; }, photo: uploadPhoto, eduSet, eduAdd, eduDel, a2hsClose, a2hsInstall, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; if (i != null) unmiss('nation'); render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c) unmiss('bCountry'); if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
+  refT: refToggle, refsOpen: v => { refsOpen = v; }, photo: uploadPhoto, eduSet, eduAdd, eduDel, langPick, a2hsClose, a2hsInstall, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; if (i != null) unmiss('nation'); render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c) unmiss('bCountry'); if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
@@ -1215,7 +1215,26 @@ function a2hsShow() {
 }
 function a2hsClose() { $('#a2hs').innerHTML = ''; try { localStorage.setItem('a2hs_hide', Date.now()); } catch (e) {} }
 async function a2hsInstall() { if (!installEvt) return a2hsClose(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; a2hsClose(); }
-setTimeout(a2hsShow, 3000);
+// ---------- Первый визит: сначала выбор языка, потом «на главный экран» ----------
+let firstVisit = false; try { firstVisit = !localStorage.getItem('nasibim_lang'); } catch (e) {}
+function langPickShow() {
+  $('#a2hs').innerHTML = `<div class="a2hs-back"></div><div class="a2hs-box lang-box">
+    <div class="a2hs-head" style="justify-content:center"><img src="icons/icon-192.png" alt=""></div>
+    <h3 class="center" style="margin:10px 0 4px;line-height:1.35">Тилди тандаңыз<br>Выберите язык<br>Dil seçin</h3>
+    <div class="lang-btns">
+      <button class="btn" onclick="A.langPick('ky')">Кыргызча</button>
+      <button class="btn" onclick="A.langPick('ru')">Русский</button>
+      <button class="btn" onclick="A.langPick('tr')">Türkçe</button>
+    </div>
+    <p class="mini muted center" style="margin:10px 0 0">Тилди каалаган убакта жогорку оң бурчтан алмаштырсаңыз болот.<br>Язык можно поменять в любое время справа вверху.<br>Dili istediğiniz zaman sağ üst köşeden değiştirebilirsiniz.</p>
+  </div>`;
+}
+function langPick(l) {
+  $('#a2hs').innerHTML = ''; setLang(l);
+  const lb = $('#langbox'); if (lb) { lb.classList.add('pulse'); setTimeout(() => lb.classList.remove('pulse'), 2600); }
+  setTimeout(a2hsShow, 3000);
+}
+if (firstVisit) setTimeout(langPickShow, 600); else setTimeout(a2hsShow, 3000);
 $('#menuBtn').onclick = () => $('#nav').classList.toggle('open');
 
 render();
