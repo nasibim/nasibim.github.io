@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225i';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225i';
-import { I } from './i18n.js?v=20261225i';
+import * as fb from './fb.js?v=20261225j';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225j';
+import { I } from './i18n.js?v=20261225j';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -402,11 +402,11 @@ function regV() {
     ${optIdx('yesno', reg.kids) === 1 ? ta('kidsInfo', T('kidsInfo')) : ''}
     ${C('prayer', 'prayerO', false, 'prayer', true)}${C('quran', 'quranO', false, 'quran')}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab') : ''}${C('sohbet', 'sohbetO', false, 'sohbet')}
     ${ta('faithDaily', T('faithDaily'))}${ta('faithValues', T('faithValues'))}${C('commYes', 'commO', false, 'commQ', true)}${optIdx('commO', reg.commYes) === 0 ? inp('community', T('commWhich'), 'text', '', true, 120) : ''}`;
-  if (s === 4) body = `${C('traits', 'traitsO', true, 'traits')}
+  if (s === 4) body = `
     <label>${T('aboutT')}</label><textarea maxlength="1500" placeholder="${T('aboutPh')}" oninput="A.reg('about',this.value)">${sv('about')}</textarea>
     ${inp('hobbies', T('hobbies'), 'text', '', false, 200)}
     ${C('smoke', 'smokeO', false, 'smoke', true)}
-    ${ta('health', T('health'))}${ta('extra', T('extra'))}`;
+    ${ta('health', T('health'))}`;
   if (s === 5) body = `<label>${T('pAge')}</label>
     <div class="row" style="flex-wrap:nowrap"><input type="number" placeholder="${T('from')}" value="${sv('pAgeMin')}" oninput="A.reg('pAgeMin',this.value)"><input type="number" placeholder="${T('to')}" value="${sv('pAgeMax')}" oninput="A.reg('pAgeMax',this.value)"></div>
     ${C('loc', 'locO', false, 'loc')}${C('pEdu', 'pEduO', false, 'pEdu')}${C('pPrev', 'pPrevO', false, 'pPrev', true)}${C('imp', 'impO', true, 'imp')}${C('when', 'whenO', false, 'when')}
@@ -569,7 +569,7 @@ async function submitReg() {
     ['Учёба после школы', (r.eduList || []).map(eduLine).join('; ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community || r.commYes],
-    ['Хобби', r.hobbies], ['Курит / алкоголь', r.smoke], ['Здоровье', r.health], ['Дополнительно', r.extra],
+    ['Хобби', r.hobbies], ['Курит / алкоголь', r.smoke], ['Здоровье', r.health],
     ['Был(а) в браке / с детьми — рассмотрит?', r.pPrev], ['Неприемлемо', r.pNo], ['Поведение', r.pBehav], ['Ожидания от семьи', r.familyExp],
     ['Возраст супруга(и)', (r.pAgeMin || r.pAgeMax) ? `${r.pAgeMin || '?'}–${r.pAgeMax || '?'}` : ''], ['Где жить', r.loc], ['Образование супруга(и)', r.pEdu],
     ['Важно', j(r.imp)], ['Когда никах', r.when], ['Язык анкеты', LANG.toUpperCase()]
@@ -579,7 +579,7 @@ async function submitReg() {
     form, ans, age: +r.age, country: r.country, city: r.city, contact: r.contact,
     edu: [r.eduLevel, (r.eduList || []).length ? [r.eduList[r.eduList.length - 1].name, r.eduList[r.eduList.length - 1].major].filter(Boolean).join(', ') : r.school].filter(Boolean).join(' · '), work: [r.job, r.workPlace, r.workSt].filter(Boolean).join(' · '),
     marital: r.marital, practice: [r.prayer, r.quran, r.hijab, r.sohbet].filter(Boolean).join(', '),
-    about: [j(r.traits), r.about].filter(Boolean).join('. '), want: r.want || '',
+    about: r.about || '', want: r.want || '',
     ref: r.ref, refName: r.ref === 'other' ? (r.refName || '') : '', refPhone: r.ref === 'other' ? (r.refPhone || '') : '',
     lang: LANG, updatedAt: fb.now()
   };
