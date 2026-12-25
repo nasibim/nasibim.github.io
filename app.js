@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225f';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225f';
-import { I } from './i18n.js?v=20261225f';
+import * as fb from './fb.js?v=20261225g';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225g';
+import { I } from './i18n.js?v=20261225g';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -334,6 +334,7 @@ function startReg() {
   if (reg.nation && reg.nPick == null) { const i = optIdx('nationO', reg.nation); if (i >= 0 && i < 8) reg.nPick = i; else { reg.nPick = 8; reg.nationOther = reg.nation; } }
   regStep = (S.cand.status === 'draft' && +reg.__step >= 1 && +reg.__step <= NSTEP) ? +reg.__step : 1;
   delete reg.__step;
+  if (!reg.eduList) { reg.eduList = []; if (reg.uni) reg.eduList.push({ type: T('eduTypeO')[0], name: reg.uni, major: reg.uniMajor || '', from: '', to: reg.uniYear || '', now: optIdx('uniStO', reg.uniSt) === 1 }); }
   go('reg');
 }
 const sv = k => esc(reg[k] || '');
@@ -394,8 +395,7 @@ function regV() {
   }
   if (s === 2) body = `${C('eduLevel', 'edu', false, 'eduLevel', true)}
     <div class="grid2">${inp('school', T('schoolT'), 'text', '', true, 100)}${inp('schoolYear', T('schoolY'), 'number', '2015', true, 4)}</div>
-    ${C('uniSt', 'uniStO', false, 'uniSt', true)}
-    ${optIdx('uniStO', reg.uniSt) === 0 || optIdx('uniStO', reg.uniSt) === 1 ? `${inp('uni', T('uniT'), 'text', '', true, 100)}<div class="grid2">${inp('uniMajor', T('uniMajor'), 'text', '', true, 80)}${inp('uniYear', T('uniYear'), 'number', '2022', true, 4)}</div>` : ''}
+    ${eduListV()}
     ${C('workSt', 'work', false, 'workSt', true)}
     <div class="grid2">${inp('workPlace', T('workPlace'), 'text', '', false, 100)}${inp('job', T('jobT'), 'text', '', false, 80)}</div>`;
   if (s === 3) body = `${C('marital', reg.g === 'f' ? 'maritalF' : 'maritalM', false, 'marital', true)}${C('kids', 'yesno', false, 'kids')}
@@ -478,6 +478,27 @@ function pickCountry(c) { c = c || null; if (c !== reg.cCode) { reg.region = '';
 function ta(k, label, req = false, max = 800) {
   return `<label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea>`;
 }
+// ---------- Учёба после школы: можно добавить несколько мест ----------
+function eduListV() {
+  const list = reg.eduList || [], types = T('eduTypeO'), now = new Date().getFullYear();
+  const yrs = (a, b, cur) => { let o = ''; for (let y = b; y >= a; y--) o += `<option ${+cur === y ? 'selected' : ''}>${y}</option>`; return o; };
+  const star = ' <span style="color:var(--red)">*</span>';
+  return `<label>${T('eduAfter')}</label>
+    ${list.map((e, i) => `<div class="edu-item">
+      <div class="row" style="justify-content:space-between;align-items:center"><b class="mini">${i + 1}.</b><a class="mini" style="cursor:pointer;color:var(--red)" onclick="A.eduDel(${i})">${T('eduRemove')}</a></div>
+      <label>${T('eduType')}${star}</label><select onchange="A.eduSet(${i},'type',this.value)"><option value="">${T('choose')}</option>${types.map(t => `<option ${e.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+      <label>${T('eduName')}${star}</label><input maxlength="120" value="${esc(e.name || '')}" oninput="A.eduSet(${i},'name',this.value,1)">
+      <label>${T('eduMajor')}</label><input maxlength="100" value="${esc(e.major || '')}" oninput="A.eduSet(${i},'major',this.value,1)">
+      <div class="grid2"><div><label>${T('eduFrom')}${star}</label><select onchange="A.eduSet(${i},'from',this.value)"><option value="">${T('year')}</option>${yrs(1975, now, e.from)}</select></div>
+      <div><label>${T('eduTo')}${e.now ? '' : star}</label><select ${e.now ? 'disabled' : ''} onchange="A.eduSet(${i},'to',this.value)"><option value="">${T('year')}</option>${yrs(1975, now + 6, e.to)}</select></div></div>
+      <label class="agree-c" style="font-weight:400;margin-top:8px"><input type="checkbox" ${e.now ? 'checked' : ''} onchange="A.eduSet(${i},'now',this.checked)"> ${T('eduNow')}</label>
+    </div>`).join('')}
+    <button type="button" class="btn ghost small" style="margin-top:6px" onclick="A.eduAdd()">${T('eduAdd')}</button>`;
+}
+function eduSet(i, k, v, quiet) { reg.eduList[i][k] = v; if (k === 'now' && v) reg.eduList[i].to = ''; if (quiet) saveDraft(); else render(); }
+function eduAdd() { reg.eduList = [...(reg.eduList || []), { type: '', name: '', major: '', from: '', to: '', now: false }]; render(); }
+function eduDel(i) { reg.eduList.splice(i, 1); render(); }
+const eduLine = e => `${e.type}: ${e.name}${e.major ? ', ' + e.major : ''} (${e.from}–${e.now ? T('eduNowShort') : e.to})`;
 // ---------- Дата рождения: год и месяц из списка, день — в календаре ----------
 function ageFrom(b) {
   if (!b) return 0; const [y, m, d] = b.split('-').map(Number), n = new Date();
@@ -525,9 +546,9 @@ function nextStep() {
     if (+r.age < 18) return toast(T('age18'));
   }
   if (s === 2) {
-    const u = optIdx('uniStO', r.uniSt), studied = u === 0 || u === 1;
-    if (!r.eduLevel || !r.school || !r.schoolYear || !r.uniSt || !r.workSt || (studied && (!r.uni || !r.uniMajor || !r.uniYear))) return toast(T('req'));
-    if (!studied) { r.uni = ''; r.uniMajor = ''; r.uniYear = ''; }
+    const badEdu = (r.eduList || []).some(e => !e.type || !(e.name || '').trim() || !e.from || (!e.now && !e.to));
+    if (!r.eduLevel || !r.school || !r.schoolYear || !r.workSt || badEdu) return toast(T('req'));
+    if ((r.eduList || []).some(e => !e.now && +e.to < +e.from)) return toast(T('eduYears'));
   }
   if (s === 3 && (!r.marital || !r.prayer)) return toast(T('req'));
   if (s === 4 && !r.smoke) return toast(T('req'));
@@ -543,7 +564,7 @@ async function submitReg() {
   const j = a => (a || []).join(', ');
   const ans = [
     ['Согласие с условиями', r.agreedAt ? 'Да, ' + r.agreedAt.slice(0, 10).split('-').reverse().join('.') : ''], ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', [r.bRegion, r.bCountry].filter(Boolean).join(', ')], ['Где живёт (регион)', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
-    ['Университет', [r.uni, r.uniMajor, r.uniYear, r.uniSt].filter(Boolean).join(', ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
+    ['Учёба после школы', (r.eduList || []).map(eduLine).join('; ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo], ['Братьев и сестёр', r.siblings], ['О семье', r.familyInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community],
     ['Хобби', r.hobbies], ['Курит / алкоголь', r.smoke], ['Здоровье', r.health], ['Дополнительно', r.extra],
@@ -554,7 +575,7 @@ async function submitReg() {
   const form = JSON.parse(JSON.stringify(r)); delete form.g;
   const data = {
     form, ans, age: +r.age, country: r.country, city: r.city, contact: r.contact,
-    edu: [r.eduLevel, r.uni ? [r.uni, r.uniMajor].filter(Boolean).join(', ') : r.school].filter(Boolean).join(' · '), work: [r.job, r.workPlace, r.workSt].filter(Boolean).join(' · '),
+    edu: [r.eduLevel, (r.eduList || []).length ? [r.eduList[r.eduList.length - 1].name, r.eduList[r.eduList.length - 1].major].filter(Boolean).join(', ') : r.school].filter(Boolean).join(' · '), work: [r.job, r.workPlace, r.workSt].filter(Boolean).join(' · '),
     marital: r.marital, practice: [r.prayer, r.quran, r.hijab, r.sohbet].filter(Boolean).join(', '),
     about: [j(r.traits), r.about].filter(Boolean).join('. '), want: r.want || '',
     ref: r.ref, refName: r.ref === 'other' ? (r.refName || '') : '', refPhone: r.ref === 'other' ? (r.refPhone || '') : '',
@@ -1063,7 +1084,7 @@ window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
-  phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
+  eduSet, eduAdd, eduDel, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
