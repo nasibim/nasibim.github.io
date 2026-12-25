@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225h';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225h';
-import { I } from './i18n.js?v=20261225h';
+import * as fb from './fb.js?v=20261225i';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225i';
+import { I } from './i18n.js?v=20261225i';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -401,7 +401,7 @@ function regV() {
   if (s === 3) body = `${C('marital', reg.g === 'f' ? 'maritalF' : 'maritalM', false, 'marital', true)}${C('kids', 'yesno', false, 'kids')}
     ${optIdx('yesno', reg.kids) === 1 ? ta('kidsInfo', T('kidsInfo')) : ''}
     ${C('prayer', 'prayerO', false, 'prayer', true)}${C('quran', 'quranO', false, 'quran')}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab') : ''}${C('sohbet', 'sohbetO', false, 'sohbet')}
-    ${ta('faithDaily', T('faithDaily'))}${ta('faithValues', T('faithValues'))}${inp('community', T('community') + ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`, 'text', '', false, 120)}`;
+    ${ta('faithDaily', T('faithDaily'))}${ta('faithValues', T('faithValues'))}${C('commYes', 'commO', false, 'commQ', true)}${optIdx('commO', reg.commYes) === 0 ? inp('community', T('commWhich'), 'text', '', true, 120) : ''}`;
   if (s === 4) body = `${C('traits', 'traitsO', true, 'traits')}
     <label>${T('aboutT')}</label><textarea maxlength="1500" placeholder="${T('aboutPh')}" oninput="A.reg('about',this.value)">${sv('about')}</textarea>
     ${inp('hobbies', T('hobbies'), 'text', '', false, 200)}
@@ -549,7 +549,10 @@ function nextStep() {
     if (!r.eduLevel || !r.school || !r.schoolYear || !r.workSt || badEdu) return toast(T('req'));
     if ((r.eduList || []).some(e => !e.now && +e.to < +e.from)) return toast(T('eduYears'));
   }
-  if (s === 3 && (!r.marital || !r.prayer)) return toast(T('req'));
+  if (s === 3) {
+    if (!r.marital || !r.prayer || !r.commYes || (optIdx('commO', r.commYes) === 0 && !(r.community || '').trim())) return toast(T('req'));
+    if (optIdx('commO', r.commYes) !== 0) r.community = '';
+  }
   if (s === 4 && !r.smoke) return toast(T('req'));
   if (s === 5 && !r.pPrev) return toast(T('req'));
   regStep++; saveDraft(true); render(); window.scrollTo(0, 0);
@@ -565,7 +568,7 @@ async function submitReg() {
     ['Согласие с условиями', r.agreedAt ? 'Да, ' + r.agreedAt.slice(0, 10).split('-').reverse().join('.') : ''], ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', [r.bRegion, r.bCountry].filter(Boolean).join(', ')], ['Где живёт (регион)', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
     ['Учёба после школы', (r.eduList || []).map(eduLine).join('; ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo],
-    ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community],
+    ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community || r.commYes],
     ['Хобби', r.hobbies], ['Курит / алкоголь', r.smoke], ['Здоровье', r.health], ['Дополнительно', r.extra],
     ['Был(а) в браке / с детьми — рассмотрит?', r.pPrev], ['Неприемлемо', r.pNo], ['Поведение', r.pBehav], ['Ожидания от семьи', r.familyExp],
     ['Возраст супруга(и)', (r.pAgeMin || r.pAgeMax) ? `${r.pAgeMin || '?'}–${r.pAgeMax || '?'}` : ''], ['Где жить', r.loc], ['Образование супруга(и)', r.pEdu],
