@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225o';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225o';
-import { I } from './i18n.js?v=20261225o';
+import * as fb from './fb.js?v=20261225p';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225p';
+import { I } from './i18n.js?v=20261225p';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -261,9 +261,9 @@ function cabV() {
     <button class="tab ${cabTab === 'match' ? 'on' : ''}" onclick="A.cabTab('match')">${T('tMatch')}${n ? ` <span class="dot">${n}</span>` : ''}</button></div>`;
   return `<h2 style="margin:4px 4px 10px">${T('hello')}, ${esc(c.name)}!</h2>` + tabs + (cabTab === 'app' ? cabApp(c) : cabMatch(c));
 }
+const refIds = c => Array.isArray(c.ref) ? c.ref : (c.ref ? [c.ref] : []);
 function refName(c) {
-  if (c.ref === 'other') return c.refName || '';
-  const r = [...S.refs.m, ...S.refs.f].find(x => x.id === c.ref); return r ? r.name : '';
+  return refIds(c).map(id => id === 'other' ? (c.refName || '') + ' (не из списка)' : ([...S.refs.m, ...S.refs.f].find(x => x.id === id) || {}).name || '').filter(Boolean).join(', ');
 }
 const resumable = c => c.status === 'draft' && c.form && Object.keys(c.form).some(k => !['g', '__step', 'traits', 'langs', 'imp'].includes(k) && c.form[k] !== '' && c.form[k] != null);
 function cabApp(c) {
@@ -334,6 +334,7 @@ function startReg() {
   if (reg.nation && reg.nPick == null) { const i = optIdx('nationO', reg.nation); if (i >= 0 && i < 8) reg.nPick = i; else { reg.nPick = 8; reg.nationOther = reg.nation; } }
   regStep = (S.cand.status === 'draft' && +reg.__step >= 1) ? Math.min(+reg.__step, NSTEP) : 1;
   delete reg.__step;
+  if (!reg.refs) reg.refs = reg.ref ? [].concat(reg.ref) : [];
   { const ny = new Date().getFullYear(); if (!reg.pYearFrom && reg.pAgeMax) reg.pYearFrom = String(ny - +reg.pAgeMax); if (!reg.pYearTo && reg.pAgeMin) reg.pYearTo = String(ny - +reg.pAgeMin); }
   if (!reg.eduList) { reg.eduList = []; if (reg.uni) reg.eduList.push({ type: T('eduTypeO')[0], name: reg.uni, major: reg.uniMajor || '', from: '', to: reg.uniYear || '', now: optIdx('uniStO', reg.uniSt) === 1 }); }
   go('reg');
@@ -360,7 +361,7 @@ const fld = (k, html) => `<div class="fld${M(k)}">${html}</div>`;
 function missingFor(st) {
   const r = reg, m = [], need = (ok, k) => { if (!ok) m.push(k); };
   if (st === 1) {
-    need(r.ref, 'ref'); if (r.ref === 'other') { need((r.refName || '').trim(), 'refName'); need(r.refPhone, 'refPhone'); }
+    need((r.refs || []).length, 'ref'); if ((r.refs || []).includes('other')) { need((r.refName || '').trim(), 'refName'); need(r.refPhone, 'refPhone'); }
     need(r.birth, 'birth'); need(r.contact, 'contact'); need(r.bcCode, 'bCountry');
     if (r.bcCode in CODE_IDX) need(r.bRegion, 'bRegion');
     need(r.cCode, 'country');
@@ -503,12 +504,17 @@ function ta(k, label, req = false, max = 800) {
   return `<div class="fld${M(k)}"><label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`}</label><textarea maxlength="${max}" oninput="A.reg('${k}',this.value)">${sv(k)}</textarea></div>`;
 }
 // ---------- Год рождения будущего супруга: от и до, выбор из списка ----------
+let refsOpen = false;
 function refV() {
   const refs = S.refs[reg.g] || [], star = ' <span style="color:var(--red)">*</span>';
+  const opts = [...refs.map(r => [r.id, r.name]), ['other', T('refOther')]], chosen = reg.refs || [];
+  const label = chosen.length ? opts.filter(o => chosen.includes(o[0])).map(o => esc(o[1])).join(', ') : `<span class="muted">${T('choose')}</span>`;
   return `<div class="fld${M('ref')}"><label>${T('ref')}${star}</label><p class="mini muted" style="margin:0 0 6px">${T('refHint')}</p>
-    <select onchange="A.reg('ref',this.value,1)"><option value="">${T('choose')}</option>${refs.map(r => `<option value="${r.id}" ${reg.ref === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}<option value="other" ${reg.ref === 'other' ? 'selected' : ''}>${T('refOther')}</option></select></div>
-    ${reg.ref === 'other' ? `<div class="grid2">${inp('refName', T('refName'), 'text', '', true, 80)}${phoneInp('refPhone', T('refPhone'))}</div>` : ''}`;
+    <details class="msel" ${refsOpen ? 'open' : ''} ontoggle="A.refsOpen(this.open)"><summary>${label}</summary>
+    <div class="msel-list">${opts.map(([id, n]) => `<label class="msel-item"><input type="checkbox" ${chosen.includes(id) ? 'checked' : ''} onchange="A.refT('${id}')"> ${esc(n)}</label>`).join('')}</div></details></div>
+    ${chosen.includes('other') ? `<div class="grid2">${inp('refName', T('refName'), 'text', '', true, 80)}${phoneInp('refPhone', T('refPhone'))}</div>` : ''}`;
 }
+function refToggle(id) { const c = reg.refs || []; reg.refs = c.includes(id) ? c.filter(x => x !== id) : [...c, id]; unmiss('ref'); refsOpen = true; render(); }
 function pYearV() {
   const now = new Date().getFullYear(); let o = '';
   const opts = cur => { let h = ''; for (let y = now - 18; y >= now - 75; y--) h += `<option ${+cur === y ? 'selected' : ''}>${y}</option>`; return h; };
@@ -618,7 +624,7 @@ async function submitReg() {
     edu: [r.eduLevel, (r.eduList || []).length ? [r.eduList[r.eduList.length - 1].name, r.eduList[r.eduList.length - 1].major].filter(Boolean).join(', ') : r.school].filter(Boolean).join(' · '), work: [r.job, r.workPlace, r.workSt].filter(Boolean).join(' · '),
     marital: r.marital, practice: [r.prayer, r.quran, r.hijab, r.sohbet].filter(Boolean).join(', '),
     about: r.about || '', want: r.want || '',
-    ref: r.ref, refName: r.ref === 'other' ? (r.refName || '') : '', refPhone: r.ref === 'other' ? (r.refPhone || '') : '',
+    ref: r.refs || [], refName: (r.refs || []).includes('other') ? (r.refName || '') : '', refPhone: (r.refs || []).includes('other') ? (r.refPhone || '') : '',
     lang: LANG, updatedAt: fb.now()
   };
   const first = c.status === 'draft';
@@ -708,7 +714,9 @@ function openCand(id) {
   render(); window.scrollTo(0, 0);
 }
 function candV(c) {
-  const phone = c.ref === 'other' ? c.refPhone : (S.refsPriv.phones || {})[c.ref];
+  const refLines = refIds(c).map(id => id === 'other'
+    ? `<b>${esc(c.refName || '—')}</b> <span class="mini muted">(не из списка)</span><br><span class="muted">${esc(c.refPhone || 'телефон не указан')}</span>`
+    : `<b>${esc(([...S.refs.m, ...S.refs.f].find(x => x.id === id) || {}).name || '—')}</b><br><span class="muted">${esc([(S.refsPriv.phones || {})[id], (S.refsPriv.emails || {})[id]].filter(Boolean).join(' · ') || 'телефон не указан')}</span>`);
   const acts = {
     new: `<button class="btn" onclick="A.setSt('${c.id}','check')">Связались с рекомендателем</button>`,
     check: `<button class="btn" onclick="A.setSt('${c.id}','ok')">Одобрить</button><button class="btn red" onclick="A.setSt('${c.id}','no')">Отклонить</button>`,
@@ -726,7 +734,7 @@ function candV(c) {
       ${(c.ans || []).map(a => row(a.k, a.v)).join('')}${row('Анкета подана', fmtDate(c.submittedAt))}
     </dl></div>
   <div class="card"><h3>Рекомендатель</h3>
-    <p style="margin:0"><b>${esc(refName(c) || '—')}</b>${c.ref === 'other' ? ' <span class="mini muted">(не из списка)</span>' : ''}<br><span class="muted">${esc(phone || 'телефон не указан')}</span></p>
+    ${refLines.length ? refLines.map(l => `<p style="margin:0 0 8px">${l}</p>`).join('') : '<p class="muted">—</p>'}
     <h3 style="margin-top:14px">Заметки команды</h3>
     ${notes.length ? notes.map(n => `<div class="note"><b>${esc(n.by)}:</b> ${esc(n.text)} <span class="mini muted">${fmtDate(n.at)}</span></div>`).join('') : '<p class="muted mini">Пока нет. Запишите, что сказал рекомендатель.</p>'}
     <textarea id="newnote" maxlength="2000" placeholder="Например: говорил(а) с рекомендателем, знает его 3 года..."></textarea>
@@ -1127,7 +1135,7 @@ window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
-  eduSet, eduAdd, eduDel, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; if (i != null) unmiss('nation'); render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c) unmiss('bCountry'); if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
+  refT: refToggle, refsOpen: v => { refsOpen = v; }, eduSet, eduAdd, eduDel, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; if (i != null) unmiss('nation'); render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c) unmiss('bCountry'); if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
