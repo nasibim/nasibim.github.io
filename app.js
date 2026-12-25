@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225a';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225a';
-import { I } from './i18n.js?v=20261225a';
+import * as fb from './fb.js?v=20261225b';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225b';
+import { I } from './i18n.js?v=20261225b';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -324,6 +324,16 @@ const sv = k => esc(reg[k] || '');
 function inp(k, label, type = 'text', ph = '', req = false, max = 120) {
   return `<div><label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ''}</label><input type="${type}" value="${sv(k)}" placeholder="${ph}" maxlength="${max}" oninput="A.reg('${k}',this.value)"></div>`;
 }
+// Телефон: «+» стоит всегда, человек пишет код страны и номер
+function phoneInp(k, label, req = true) {
+  const v = String(reg[k] || '').replace(/^\+/, '');
+  return `<div><label>${label}${req ? ' <span style="color:var(--red)">*</span>' : ''}</label><div class="phone"><span>+</span><input type="tel" inputmode="tel" value="${esc(v)}" placeholder="${T('phonePh')}" maxlength="24" oninput="A.phone('${k}',this)"></div></div>`;
+}
+function setPhone(k, el) {
+  const clean = el.value.replace(/[^\d\s()-]/g, '');
+  if (clean !== el.value) el.value = clean;
+  reg[k] = clean.trim() ? '+' + clean.trim() : '';
+}
 function C(k, optKey, multi, labelKey, req) {
   const opts = T(optKey); CH[k] = opts;
   return `${labelKey ? `<label>${T(labelKey)}${req ? ' <span style="color:var(--red)">*</span>' : ''}</label>` : ''}<div class="chips">${opts.map((o, i) => {
@@ -353,7 +363,7 @@ function regV() {
     const cs = T('countryO'), star = ' <span style="color:var(--red)">*</span>';
     body = `${birthV()}
     ${inp('height', T('height'), 'number', '170', false, 3)}
-    ${inp('contact', T('phone'), 'tel', '+', true, 30)}
+    ${phoneInp('contact', T('phone'))}
     <label>${T('bCountry')}${star}</label>${bcSel()}
     ${reg.bcCode in CODE_IDX ? regionSel('bRegion', CODE_IDX[reg.bcCode]) : ''}
     <label>${T('liveCountry')}${star}</label>${countrySel(reg.cCode, TOP_LIVE, 'A.country')}
@@ -391,7 +401,7 @@ function regV() {
     body = `<label>${T('ref')} <span style="color:var(--red)">*</span></label><p class="mini muted" style="margin:0 0 6px">${T('refHint')}</p>
     <div class="chips">${refs.map(r => `<button type="button" class="chip ${reg.ref === r.id ? 'on' : ''}" onclick="A.reg('ref','${r.id}',1)">${esc(r.name)}</button>`).join('')}
       <button type="button" class="chip ${reg.ref === 'other' ? 'on' : ''}" onclick="A.reg('ref','other',1)">${T('refOther')}</button></div>
-    ${reg.ref === 'other' ? `<div class="grid2">${inp('refName', T('refName'), 'text', '', true, 80)}${inp('refPhone', T('refPhone'), 'tel', '+', true, 30)}</div>` : ''}
+    ${reg.ref === 'other' ? `<div class="grid2">${inp('refName', T('refName'), 'text', '', true, 80)}${phoneInp('refPhone', T('refPhone'))}</div>` : ''}
     <div class="agree"><h4>${T('agreeH')}</h4>${T('agreeP').map(p => `<p>${p}</p>`).join('')}
       <label class="agree-c"><input type="checkbox" ${reg.agree ? 'checked' : ''} onchange="A.reg('agree',this.checked)"> ${T('agreeC')}</label></div>`;
   }
@@ -1034,7 +1044,7 @@ window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
-  bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
+  phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
