@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225y';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225y';
-import { I } from './i18n.js?v=20261225y';
+import * as fb from './fb.js?v=20261225z';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225z';
+import { I } from './i18n.js?v=20261225z';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -390,10 +390,10 @@ function missingFor(st) {
     need(r.eduLevel, 'eduLevel'); need((r.school || '').trim(), 'school'); need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt'); if ([0, 2, 3].includes(optIdx('work', r.workSt))) { need((r.workPlace || '').trim(), 'workPlace'); need((r.job || '').trim(), 'job'); }
     (r.eduList || []).forEach((e, i) => need(e.type && (e.name || '').trim() && (e.major || '').trim() && e.from && (e.now || e.to), 'edu' + i));
   }
-  if (st === 3) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo');
+  if (st === 3) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); }
+  if (st === 4) { 
     need(r.prayer, 'prayer'); if (r.g === 'm') need(r.mosque, 'mosque'); need(r.quran, 'quran'); if (r.g === 'f') need(r.hijab, 'hijab'); need(r.sohbet, 'sohbet');
     need((r.faithDaily || '').trim(), 'faithDaily'); need((r.faithValues || '').trim(), 'faithValues'); need(r.commYes, 'commYes'); if (optIdx('commO', r.commYes) === 0) need((r.community || '').trim(), 'community'); }
-  if (st === 4) { need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); }
   if (st === 5) { need(r.pYearFrom && r.pYearTo, 'pYear'); need(r.pPrev, 'pPrev'); need(r.when, 'when'); ['want', 'pNo', 'pBehav', 'familyExp'].forEach(k => need((r[k] || '').trim(), k)); need(r.agree, 'agree'); }
 
   return m;
@@ -452,13 +452,12 @@ function regV() {
     ${[0, 2, 3].includes(optIdx('work', reg.workSt)) ? `<div class="grid2">${inp('workPlace', T('workPlace'), 'text', '', true, 100)}${inp('job', T('jobT'), 'text', '', true, 80)}</div>` : ''}`;
   if (s === 3) body = `${C('marital', reg.g === 'f' ? 'maritalF' : 'maritalM', false, 'marital', true)}${C('kids', 'yesno', false, 'kids', true)}
     ${optIdx('yesno', reg.kids) === 1 ? ta('kidsInfo', T('kidsInfo'), true) : ''}
-    ${C('prayer', 'prayerO', false, 'prayer', true)}${reg.g === 'm' ? C('mosque', 'mosqueO', false, 'mosque', true) : ''}${C('quran', 'quranO', false, 'quran', true)}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab', true) : ''}${C('sohbet', 'sohbetO', false, 'sohbet', true)}
-    ${ta('faithDaily', T('faithDaily'), true)}${ta('faithValues', T('faithValues'), true)}${C('commYes', 'commO', false, 'commQ', true)}${optIdx('commO', reg.commYes) === 0 ? inp('community', T('commWhich'), 'text', '', true, 120) : ''}`;
-  if (s === 4) body = `
     ${ta('about', T('aboutT'), true, 1500, T('aboutPh'))}
     ${inp('hobbies', T('hobbies'), 'text', '', true, 200)}
     ${C('smoke', 'smokeO', false, 'smoke', true)}
     ${ta('health', T('health'), true, 800, T('noneHint'))}`;
+  if (s === 4) body = `${C('prayer', 'prayerO', false, 'prayer', true)}${reg.g === 'm' ? C('mosque', 'mosqueO', false, 'mosque', true) : ''}${C('quran', 'quranO', false, 'quran', true)}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab', true) : ''}${C('sohbet', 'sohbetO', false, 'sohbet', true)}
+    ${ta('faithDaily', T('faithDaily'), true)}${ta('faithValues', T('faithValues'), true)}${C('commYes', 'commO', false, 'commQ', true)}${optIdx('commO', reg.commYes) === 0 ? inp('community', T('commWhich'), 'text', '', true, 120) : ''}`;
   if (s === 5) body = `${pYearV()}
     ${C('pPrev', 'pPrevO', false, 'pPrev', true)}${C('when', 'whenO', false, 'when', true)}
     ${ta('want', T('wantT'), true, 1500)}${ta('pNo', T('pNo'), true)}${ta('pBehav', T('pBehav'), true)}${ta('familyExp', T('familyExp'), true)}
@@ -606,7 +605,7 @@ function nextStep() {
   if (m.length) return showMissing(m);
   if (s === 1 && +r.age < 18) return toast(T('age18'));
   if (s === 2 && (r.eduList || []).some(e => !e.now && +e.to < +e.from)) return toast(T('eduYears'));
-  if (s === 3 && optIdx('commO', r.commYes) !== 0) r.community = '';
+  if (s === 4 && optIdx('commO', r.commYes) !== 0) r.community = '';
   if (s === 5) {
     const ny = new Date().getFullYear(); let a = +r.pYearFrom || 0, b = +r.pYearTo || 0;
     if (a && b && a > b) { [a, b] = [b, a]; r.pYearFrom = String(a); r.pYearTo = String(b); }
