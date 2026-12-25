@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261224t';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224t';
-import { I } from './i18n.js?v=20261224t';
+import * as fb from './fb.js?v=20261224u';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261224u';
+import { I } from './i18n.js?v=20261224u';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -104,7 +104,7 @@ function render() {
   const isCand = S.role === 'cand';
   $('#nav').innerHTML = pub ? [
     ['home', T('home')], ['sem', T('sem')], ['books', T('books')],
-    isCand ? ['cab', T('cab')] : ['clogin', T('clogin')], ['contact', T('contacts')], ...(isCand ? [] : [['login', T('tlogin')]])
+    ['contact', T('contacts')], isCand ? ['cab', T('cab')] : ['clogin', T('clogin')], ...(isCand ? [] : [['login', T('tlogin')]])
   ].map(([v, t]) => `<a onclick="A.go('${v}')" class="${view === v ? 'on' : ''}">${t}</a>`).join('') : '';
   $('#authbox').innerHTML = (pub && !S.user) ? `<button class="btn small pill-out" onclick="A.go('clogin')">${T('signin')}</button>` : '';
   $('#who').innerHTML = team ? `${esc(S.me.name)} · команда <button class="btn small ghost" onclick="A.logout()">Выйти</button>`
