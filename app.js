@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225g';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225g';
-import { I } from './i18n.js?v=20261225g';
+import * as fb from './fb.js?v=20261225h';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225h';
+import { I } from './i18n.js?v=20261225h';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -400,7 +400,6 @@ function regV() {
     <div class="grid2">${inp('workPlace', T('workPlace'), 'text', '', false, 100)}${inp('job', T('jobT'), 'text', '', false, 80)}</div>`;
   if (s === 3) body = `${C('marital', reg.g === 'f' ? 'maritalF' : 'maritalM', false, 'marital', true)}${C('kids', 'yesno', false, 'kids')}
     ${optIdx('yesno', reg.kids) === 1 ? ta('kidsInfo', T('kidsInfo')) : ''}
-    ${inp('siblings', T('siblings'), 'number', '', false, 2)}${ta('familyInfo', T('familyInfo'))}
     ${C('prayer', 'prayerO', false, 'prayer', true)}${C('quran', 'quranO', false, 'quran')}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab') : ''}${C('sohbet', 'sohbetO', false, 'sohbet')}
     ${ta('faithDaily', T('faithDaily'))}${ta('faithValues', T('faithValues'))}${inp('community', T('community') + ` <span class="mini muted" style="font-weight:400">(${T('optL')})</span>`, 'text', '', false, 120)}`;
   if (s === 4) body = `${C('traits', 'traitsO', true, 'traits')}
@@ -565,7 +564,7 @@ async function submitReg() {
   const ans = [
     ['Согласие с условиями', r.agreedAt ? 'Да, ' + r.agreedAt.slice(0, 10).split('-').reverse().join('.') : ''], ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', [r.bRegion, r.bCountry].filter(Boolean).join(', ')], ['Где живёт (регион)', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
     ['Учёба после школы', (r.eduList || []).map(eduLine).join('; ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
-    ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo], ['Братьев и сестёр', r.siblings], ['О семье', r.familyInfo],
+    ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Джамаат / община', r.community],
     ['Хобби', r.hobbies], ['Курит / алкоголь', r.smoke], ['Здоровье', r.health], ['Дополнительно', r.extra],
     ['Был(а) в браке / с детьми — рассмотрит?', r.pPrev], ['Неприемлемо', r.pNo], ['Поведение', r.pBehav], ['Ожидания от семьи', r.familyExp],
