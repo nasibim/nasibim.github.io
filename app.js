@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261225d';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225d';
-import { I } from './i18n.js?v=20261225d';
+import * as fb from './fb.js?v=20261225e';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261225e';
+import { I } from './i18n.js?v=20261225e';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -744,7 +744,7 @@ function scorePair(m, f) {
   else sc += 7;
   const qa = optIdx('quranO', a.quran), qb = optIdx('quranO', b.quran); if (qa >= 0 && qa === qb) sc += 5;
   // Образование
-  const eduOk = (pref, other) => { const i = optIdx('pEduO', pref.pEdu); const e = optIdx('edu', other.eduLevel); if (i === 2) return e >= 2 && e <= 4 ? 5 : 0; return 5; };
+  const eduOk = (pref, other) => { const i = optIdx('pEduO', pref.pEdu); const e = optIdx('edu', other.eduLevel); if (i === 2) return e >= 3 && e <= 5 ? 5 : 0; return 5; };
   const e1 = eduOk(a, b), e2 = eduOk(b, a); sc += e1 + e2; if (!e1 || !e2) warn.push('Не совпадает желаемое образование');
   // Когда никах
   const wa = optIdx('whenO', a.when), wb = optIdx('whenO', b.when);
