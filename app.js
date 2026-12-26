@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261227a';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227a';
-import { I } from './i18n.js?v=20261227a';
+import * as fb from './fb.js?v=20261227b';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227b';
+import { I } from './i18n.js?v=20261227b';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -391,7 +391,7 @@ function missingFor(st) {
     need(r.eduLevel, 'eduLevel'); need((r.school || '').trim(), 'school'); need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt'); if ([0, 2, 3].includes(optIdx('work', r.workSt))) { need((r.workPlace || '').trim(), 'workPlace'); need((r.job || '').trim(), 'job'); }
     (r.eduList || []).forEach((e, i) => need(e.type && (e.name || '').trim() && (e.major || '').trim() && e.from && (e.now || e.to), 'edu' + i));
   }
-  if (st === 4) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); need(r.ph_full, 'ph_full'); need(r.ph_face, 'ph_face'); }
+  if (st === 4) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); if (r.g === 'm') need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); need(r.ph_full, 'ph_full'); need(r.ph_face, 'ph_face'); }
   if (st === 5) { 
     need(r.prayer, 'prayer'); if (r.g === 'm') need(r.mosque, 'mosque'); need(r.quran, 'quran'); if (r.g === 'f') need(r.hijab, 'hijab'); need(r.sohbet, 'sohbet');
     need((r.faithDaily || '').trim(), 'faithDaily'); need((r.faithValues || '').trim(), 'faithValues'); need(r.commYes, 'commYes'); if (optIdx('commO', r.commYes) === 0) need((r.community || '').trim(), 'community'); }
@@ -455,7 +455,7 @@ function regV() {
     ${optIdx('yesno', reg.kids) === 1 ? ta('kidsInfo', T('kidsInfo'), true) : ''}
     ${ta('about', T('aboutT'), true, 1500, T('aboutPh'))}
     ${inp('hobbies', T('hobbies'), 'text', '', true, 200)}
-    ${C('smoke', 'smokeO', false, 'smoke', true)}
+    ${reg.g === 'm' ? C('smoke', 'smokeO', false, 'smoke', true) : ''}
     ${ta('health', T('health'), true, 800, T('noneHint'))}
     ${photosV()}`;
   if (s === 5) body = `${C('prayer', 'prayerO', false, 'prayer', true)}${reg.g === 'm' ? C('mosque', 'mosqueO', false, 'mosque', true) : ''}${C('quran', 'quranO', false, 'quran', true)}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab', true) : ''}${C('sohbet', 'sohbetO', false, 'sohbet', true)}
@@ -665,7 +665,7 @@ async function submitReg() {
     ['Учёба после школы', (r.eduList || []).map(eduLine).join('; ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Вес', r.weight ? r.weight + ' кг' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Намаз в мечети', r.g === 'm' ? r.mosque : ''], ['Сохбет / талим, лекции, книги', r.sohbet], ['Джамаат / община', r.community || r.commYes],
-    ['Хобби', r.hobbies], ['Курит / алкоголь', r.smoke], ['Здоровье', r.health],
+    ['Хобби', r.hobbies], ['Курит / алкоголь', r.g === 'm' ? r.smoke : ''], ['Здоровье', r.health],
     ['Был(а) в браке / с детьми — рассмотрит?', r.pPrev], ['Неприемлемо', r.pNo], ['Поведение', r.pBehav], ['Ожидания от семьи', r.familyExp],
     ['Год рождения супруга(и)', (r.pYearFrom || r.pYearTo) ? `${r.pYearFrom || '?'}–${r.pYearTo || '?'} (возраст ${r.pAgeMin || '?'}–${r.pAgeMax || '?'})` : ''], ['Где жить', r.loc], ['Образование супруга(и)', r.pEdu],
     ['Важно', j(r.imp)], ['Когда никах', r.when], ['Язык анкеты', LANG.toUpperCase()]
