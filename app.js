@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261227b';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227b';
-import { I } from './i18n.js?v=20261227b';
+import * as fb from './fb.js?v=20261227c';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227c';
+import { I } from './i18n.js?v=20261227c';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -98,7 +98,7 @@ function go(v) { view = v; openId = null; if (noteUnsub) { noteUnsub(); noteUnsu
 function setLang(l) { LANG = l; try { localStorage.setItem('nasibim_lang', l); } catch (e) {} if (view === 'reg') localizeReg(); render(); }
 // Ответы с вариантами хранятся текстом на языке сайта. При смене языка переводим их,
 // чтобы выбранные варианты не терялись и не смешивались языки.
-const OPT_FIELDS = { langs: 'langsO', move: 'moveO', interNat: 'interNatO', eduLevel: 'edu', workSt: 'work', kids: 'yesno', prayer: 'prayerO', quran: 'quranO', hijab: 'hijabO', sohbet: 'sohbetO', mosque: 'mosqueO', commYes: 'commO', smoke: 'smokeO', pPrev: 'pPrevO', when: 'whenO' };
+const OPT_FIELDS = { langs: 'langsO', move: 'moveO', interNat: 'interNatO', eduLevel: 'edu', workSt: 'work', kids: 'yesno', prayer: 'prayerO', quran: 'quranO', hijab: 'hijabO', sohbet: 'sohbetO', mosque: 'mosqueO', sapat: 'sapatO', commYes: 'commO', smoke: 'smokeO', pPrev: 'pPrevO', when: 'whenO' };
 function localizeReg() {
   const tr = (key, v) => { const i = optIdx(key, v); return i >= 0 ? T(key)[i] : v; };
   for (const [f, key] of Object.entries(OPT_FIELDS)) {
@@ -388,7 +388,7 @@ function missingFor(st) {
     need(r.interNat, 'interNat');
   }
   if (st === 3) {
-    need(r.eduLevel, 'eduLevel'); need((r.school || '').trim(), 'school'); need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt'); if ([0, 2, 3].includes(optIdx('work', r.workSt))) { need((r.workPlace || '').trim(), 'workPlace'); need((r.job || '').trim(), 'job'); }
+    need(r.eduLevel, 'eduLevel'); need(r.sapat, 'sapat'); if ([0, 1].includes(optIdx('sapatO', r.sapat))) need(r.sapatName, 'sapatName'); need((r.school || '').trim(), 'school'); need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt'); if ([0, 2, 3].includes(optIdx('work', r.workSt))) { need((r.workPlace || '').trim(), 'workPlace'); need((r.job || '').trim(), 'job'); }
     (r.eduList || []).forEach((e, i) => need(e.type && (e.name || '').trim() && (e.major || '').trim() && e.from && (e.now || e.to), 'edu' + i));
   }
   if (st === 4) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); if (r.g === 'm') need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); need(r.ph_full, 'ph_full'); need(r.ph_face, 'ph_face'); }
@@ -447,6 +447,8 @@ function regV() {
     ${C('interNat', 'interNatO', false, 'interNat', true)}`;
   }
   if (s === 3) body = `${C('eduLevel', 'edu', false, 'eduLevel', true)}
+    ${C('sapat', 'sapatO', false, 'sapatQ', true)}
+    ${[0, 1].includes(optIdx('sapatO', reg.sapat)) ? fld('sapatName', `<label>${T('sapatWhich')} <span style="color:var(--red)">*</span></label><select onchange="A.reg('sapatName',this.value,1)"><option value="">${T('choose')}</option>${(reg.g === 'm' ? SAPAT_M : SAPAT_F).map(x => `<option ${reg.sapatName === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`) : ''}
     <div class="grid2">${inp('school', T('schoolT'), 'text', '', true, 100)}${inp('schoolYear', T('schoolY'), 'number', '2015', true, 4)}</div>
     ${eduListV()}
     ${C('workSt', 'work', false, 'workSt', true)}
@@ -478,6 +480,8 @@ function optIdx(key, val) {
   for (const l of ['ru', 'tr', 'ky']) { const a = (I[l] || {})[key]; if (Array.isArray(a)) { const i = a.indexOf(val); if (i >= 0) return i; } }
   return -1;
 }
+const SAPAT_M = ["Чыңгыз Айтматов атындагы Бишкек эркек балдар лицейи", "Жусуп Баласагын атындагы Токмок эркек балдар лицейи", "Жайыл Баатыр атындагы Кара-Балта эркек балдар лицейи", "Хусейин Карасаев атындагы Каракол эркек балдар лицейи", "Мурат Субакожоев атындагы Нарын эркек балдар лицейи", "«Манас Ата» Талас эркек балдар лицейи", "«Сема» Ош эркек балдар лицейи", "Курманбек Баатыр атындагы Жалал-Абад эркек балдар лицейи", "Исхак Раззаков атындагы Кызыл-Кыя эркек балдар лицейи", "«Семетей» Кадамжай эркек балдар лицейи"];
+const SAPAT_F = ["Айчүрөк атындагы Бишкек кыздар лицейи", "«Үмүт» Токмок кыздар лицейи", "Зияш Бектенов атындагы Ысык-Көл кыздар лицейи", "«Мээрим» Талас кыздар лицейи", "Курманжан Датка атындагы Ош кыздар лицейи", "Зуура Нурматова атындагы Жалал-Абад кыздар лицейи"];
 const KZ_REG = ['Астана','Алматы','Шымкент','Абайская область','Акмолинская область','Актюбинская область','Алматинская область','Атырауская область','Восточно-Казахстанская область','Жамбылская область','Жетысуская область','Западно-Казахстанская область','Карагандинская область','Костанайская область','Кызылординская область','Мангистауская область','Павлодарская область','Северо-Казахстанская область','Туркестанская область','Улытауская область'];
 const TR_REG = ['Adana','Adıyaman','Afyonkarahisar','Ağrı','Aksaray','Amasya','Ankara','Antalya','Ardahan','Artvin','Aydın','Balıkesir','Bartın','Batman','Bayburt','Bilecik','Bingöl','Bitlis','Bolu','Burdur','Bursa','Çanakkale','Çankırı','Çorum','Denizli','Diyarbakır','Düzce','Edirne','Elazığ','Erzincan','Erzurum','Eskişehir','Gaziantep','Giresun','Gümüşhane','Hakkari','Hatay','Iğdır','Isparta','İstanbul','İzmir','Kahramanmaraş','Karabük','Karaman','Kars','Kastamonu','Kayseri','Kilis','Kırıkkale','Kırklareli','Kırşehir','Kocaeli','Konya','Kütahya','Malatya','Manisa','Mardin','Mersin','Muğla','Muş','Nevşehir','Niğde','Ordu','Osmaniye','Rize','Sakarya','Samsun','Şanlıurfa','Siirt','Sinop','Şırnak','Sivas','Tekirdağ','Tokat','Trabzon','Tunceli','Uşak','Van','Yalova','Yozgat','Zonguldak'];
 const RU_REG = ['Москва','Санкт-Петербург','Московская область','Ленинградская область','Республика Татарстан','Республика Башкортостан','Республика Дагестан','Чеченская Республика','Республика Ингушетия','Кабардино-Балкарская Республика','Карачаево-Черкесская Республика','Республика Северная Осетия','Республика Адыгея','Краснодарский край','Ставропольский край','Ростовская область','Волгоградская область','Астраханская область','Самарская область','Саратовская область','Пензенская область','Ульяновская область','Оренбургская область','Нижегородская область','Республика Мордовия','Чувашская Республика','Республика Марий Эл','Удмуртская Республика','Кировская область','Пермский край','Свердловская область','Челябинская область','Тюменская область','Ханты-Мансийский АО','Ямало-Ненецкий АО','Курганская область','Омская область','Новосибирская область','Томская область','Кемеровская область','Алтайский край','Республика Алтай','Красноярский край','Иркутская область','Республика Бурятия','Республика Тыва','Республика Хакасия','Забайкальский край','Республика Саха (Якутия)','Амурская область','Хабаровский край','Приморский край','Сахалинская область','Камчатский край','Магаданская область','Чукотский АО','Еврейская АО','Калининградская область','Псковская область','Новгородская область','Тверская область','Смоленская область','Брянская область','Калужская область','Тульская область','Рязанская область','Владимирская область','Ивановская область','Ярославская область','Костромская область','Вологодская область','Архангельская область','Мурманская область','Республика Карелия','Республика Коми','Ненецкий АО','Орловская область','Курская область','Белгородская область','Воронежская область','Липецкая область','Тамбовская область','Республика Калмыкия','Республика Крым','Севастополь'];
@@ -661,7 +665,7 @@ async function submitReg() {
   r.agreedAt = new Date().toISOString();
   const j = a => (a || []).join(', ');
   const ans = [
-    ['Согласие с условиями', r.agreedAt ? 'Да, ' + r.agreedAt.slice(0, 10).split('-').reverse().join('.') : ''], ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', [r.bRegion, r.bCountry].filter(Boolean).join(', ')], ['Где живёт (регион)', r.region], ['Переезд', r.move], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
+    ['Согласие с условиями', r.agreedAt ? 'Да, ' + r.agreedAt.slice(0, 10).split('-').reverse().join('.') : ''], ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', [r.bRegion, r.bCountry].filter(Boolean).join(', ')], ['Где живёт (регион)', r.region], ['Переезд', r.move], ['Лицей «Сапат»', [0, 1].includes(optIdx('sapatO', r.sapat)) ? r.sapatName + ' (' + r.sapat + ')' : r.sapat], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
     ['Учёба после школы', (r.eduList || []).map(eduLine).join('; ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Вес', r.weight ? r.weight + ' кг' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Намаз в мечети', r.g === 'm' ? r.mosque : ''], ['Сохбет / талим, лекции, книги', r.sohbet], ['Джамаат / община', r.community || r.commYes],
