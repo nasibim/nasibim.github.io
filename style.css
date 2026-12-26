@@ -234,3 +234,4 @@ textarea{min-height:80px;resize:vertical}
 .lang-btns .btn{width:100%;font-size:17px;padding:13px}
 #langbox.pulse{animation:lbpulse 1.3s ease 2;border-radius:20px}
 @keyframes lbpulse{0%,100%{box-shadow:0 0 0 0 rgba(139,94,60,0)}50%{box-shadow:0 0 0 6px rgba(139,94,60,.35)}}
+.sem-desc{font-size:14px;line-height:1.55;color:var(--muted,#7a6a5a);margin:6px 0 8px}

@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261227c';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227c';
-import { I } from './i18n.js?v=20261227c';
+import * as fb from './fb.js?v=20261227d';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227d';
+import { I } from './i18n.js?v=20261227d';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -699,9 +699,9 @@ function semV() {
     <h2>${T('semT')}</h2><p class="muted">${T('semP')}</p>
     ${speakers.length ? `<p class="mini" style="margin:0"><b>${T('speakers')}:</b> ${speakers.map(esc).join(' · ')}</p>` : ''}</div>
   ${S.seminars.length ? '' : `<p class="muted center">${T('soon')}</p>`}
-  ${cities.map(city => `<h3 style="margin:18px 4px 8px">${esc(city)}</h3>` + S.seminars.filter(s => (s.city || '') === city).map(s => `<div class="card">
-    <b>${esc(s.title)}</b><p class="mini muted" style="margin:4px 0">${esc(s.desc || '')}</p>
-    <p class="mini" style="margin:0 0 8px">🎤 ${esc(s.speaker || '')} · 🗓 ${esc(s.when || T('dateTBA'))}${s.who ? ' · ' + esc(s.who) : ''}</p>
+  ${cities.map(city => `<h3 style="margin:18px 4px 8px">${esc(city || T('placeTBA'))}</h3>` + S.seminars.filter(s => (s.city || '') === city).map(s => `<div class="card">
+    <b style="font-size:17px">${esc(s.title)}</b><p class="sem-desc">${esc(s.desc || '').replace(/\n/g, '<br>')}</p>
+    <p class="mini" style="margin:0 0 8px">🎤 ${esc(s.speaker || T('speakerTBA'))} · 🗓 ${esc(s.when || T('dateTBA'))}${s.who ? ' · ' + esc(s.who) : ''}</p>
     ${semOpen === s.id ? `<div class="grid2"><div><input id="sn" maxlength="80" placeholder="${T('semName')}"></div><div><input id="sp" maxlength="80" placeholder="${T('semContact')}"></div></div>
       <div class="row" style="margin-top:8px"><button class="btn small" onclick="A.semSignup('${s.id}')">${T('semSign')}</button><button class="btn small ghost" onclick="A.semOpen(null)">${T('cancel')}</button></div>`
     : `<button class="btn small ghost" onclick="A.semOpen('${s.id}')">${T('semSign')}</button>`}</div>`).join('')).join('')}`;
@@ -1053,7 +1053,7 @@ function semTeamV() {
 async function addSem() {
   const v = id => $('#' + id).value.trim(), title = v('s_title');
   if (!title) return toast('Укажите тему');
-  await safe(() => fb.add('seminars', { title, speaker: v('s_speaker'), city: v('s_city') || 'Онлайн', when: v('s_when'), who: v('s_who'), desc: v('s_desc'), createdAt: fb.now() }), 'Не удалось сохранить');
+  await safe(() => fb.add('seminars', { title, speaker: v('s_speaker'), city: v('s_city'), when: v('s_when'), who: v('s_who'), desc: v('s_desc'), createdAt: fb.now() }), 'Не удалось сохранить');
   toast('Семинар добавлен');
 }
 const delSem = id => confirm('Удалить семинар?') && safe(() => fb.remove('seminars/' + id), 'Не удалось удалить');
