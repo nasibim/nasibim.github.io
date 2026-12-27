@@ -1,7 +1,8 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261227f';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227f';
-import { I } from './i18n.js?v=20261227f';
+import * as fb from './fb.js?v=20261227g';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227g';
+import { I } from './i18n.js?v=20261227g';
+import { ARTICLES } from './articles.js?v=20261227g';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -15,7 +16,7 @@ const S = { photos: {},
   seminars: [], books: [], refs: { m: [], f: [] }, refsPriv: { phones: {} }, booted: false
 };
 let view = 'home', tab = 'cands', filter = 'all', openId = null, cabTab = 'app';
-let reg = {}, regStep = 1, su = {}, pairDraft = { m: '', f: '' }, semOpen = null, bookFilter = 'all', prosFilter = 'all', prosForm = false;
+let reg = {}, regStep = 1, su = {}, pairDraft = { m: '', f: '' }, semOpen = null, semTab = 'sem', semDet = null, artId = null, bookFilter = 'all', prosFilter = 'all', prosForm = false;
 let unsubs = [], noteUnsub = null, CH = {};
 
 const NSTEP = 6;
@@ -129,7 +130,7 @@ function render() {
   $('#foot').innerHTML = `<div>${L('contact')} <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></div>` + (pub ? `<div class="foot-links"><a onclick="A.go('terms')">${T('termsF')}</a><a onclick="A.go('terms')">${T('privF')}</a><a onclick="A.go('contact')">${T('contacts')}</a></div><div class="foot-copy">© ${new Date().getFullYear()} Nasibim. ${T('rights')}</div>` : '');
   document.documentElement.lang = LANG;
   document.body.dataset.view = view;
-  const views = { home: homeV, sem: semV, books: booksV, contact: contactV, terms: termsV, clogin: () => loginV('cand'), login: () => loginV('team'), signup: signupV, cab: cabV, reg: regV, team: teamV };
+  const views = { home: homeV, sem: semV, art: artV, books: booksV, contact: contactV, terms: termsV, clogin: () => loginV('cand'), login: () => loginV('team'), signup: signupV, cab: cabV, reg: regV, team: teamV };
   let html;
   if (!S.booted && ['cab', 'reg', 'team'].includes(view)) html = `<p class="loading">${T('loading')}</p>`;
   else html = (views[view] || homeV)();
@@ -693,18 +694,41 @@ async function submitReg() {
 
 // ================= Семинары (публично) =================
 function semV() {
+  const tabs = `<div class="tabs" style="margin:0 0 4px">${[['sem', T('semTab')], ['art', T('artTab')]].map(([k, l]) => `<button class="tab ${semTab === k ? 'on' : ''}" onclick="A.semTab('${k}')">${l}</button>`).join('')}</div>`;
+  if (semTab === 'art') return `<div class="card"><button class="back" onclick="A.go('home')">← ${T('back')}</button><h2>${T('artT')}</h2>${tabs}</div>
+    ${ARTICLES.map(a => `<div class="card"><b style="font-size:17px">${esc(artTitle(a))}</b>
+      <p class="sem-desc">${esc(artPreview(a))}</p>
+      <button class="btn small" onclick="A.openArt('${a.id}')">${T('read')}</button></div>`).join('') || `<p class="muted center">${T('soon')}</p>`}`;
   const cities = [...new Set(S.seminars.map(s => s.city || ''))];
   const speakers = [...new Set(S.seminars.map(s => s.speaker).filter(Boolean))];
+  const short = t => t.length > 160 ? t.slice(0, 160).replace(/\s+\S*$/, '') + '…' : t;
   return `<div class="card"><button class="back" onclick="A.go('home')">← ${T('back')}</button>
-    <h2>${T('semT')}</h2><p class="muted">${T('semP')}</p>
+    <h2>${T('semT')}</h2>${tabs}<p class="muted">${T('semP')}</p>
     ${speakers.length ? `<p class="mini" style="margin:0"><b>${T('speakers')}:</b> ${speakers.map(esc).join(' · ')}</p>` : ''}</div>
   ${S.seminars.length ? '' : `<p class="muted center">${T('soon')}</p>`}
-  ${cities.map(city => `<h3 style="margin:18px 4px 8px">${esc(city || T('placeTBA'))}</h3>` + S.seminars.filter(s => (s.city || '') === city).map(s => `<div class="card">
-    <b style="font-size:17px">${esc(s.title)}</b><p class="sem-desc">${esc(s.desc || '').replace(/\n/g, '<br>')}</p>
-    <p class="mini" style="margin:0 0 8px">🎤 ${esc(s.speaker || T('speakerTBA'))} · 🗓 ${esc(s.when || T('dateTBA'))}${s.who ? ' · ' + esc(s.who) : ''}</p>
-    ${semOpen === s.id ? `<div class="grid2"><div><input id="sn" maxlength="80" placeholder="${T('semName')}"></div><div><input id="sp" maxlength="80" placeholder="${T('semContact')}"></div></div>
-      <div class="row" style="margin-top:8px"><button class="btn small" onclick="A.semSignup('${s.id}')">${T('semSign')}</button><button class="btn small ghost" onclick="A.semOpen(null)">${T('cancel')}</button></div>`
-    : `<button class="btn small ghost" onclick="A.semOpen('${s.id}')">${T('semSign')}</button>`}</div>`).join('')).join('')}`;
+  ${cities.map(city => `<h3 style="margin:18px 4px 8px">${esc(city || T('placeTBA'))}</h3>` + S.seminars.filter(s => (s.city || '') === city).map(s => {
+    const open = semDet === s.id, d = s.desc || '';
+    return `<div class="card">
+    <b style="font-size:17px">${esc(s.title)}</b><p class="sem-desc">${esc(open ? d : short(d)).replace(/\n/g, '<br>')}</p>
+    ${open ? `<dl class="kv" style="margin:0 0 10px"><dt>📍 ${T('semWhere')}</dt><dd>${esc(s.city || T('placeTBA'))}</dd><dt>🗓 ${T('semWhen')}</dt><dd>${esc(s.when || T('dateTBA'))}</dd><dt>🎤 ${T('speakers')}</dt><dd>${esc(s.speaker || T('speakerTBA'))}</dd>${s.who ? `<dt>👥</dt><dd>${esc(s.who)}</dd>` : ''}</dl>`
+      : `<p class="mini" style="margin:0 0 8px">🎤 ${esc(s.speaker || T('speakerTBA'))} · 🗓 ${esc(s.when || T('dateTBA'))}</p>`}
+    <div class="row">${open ? '' : `<button class="btn small" onclick="A.semDet('${s.id}')">${T('more')}</button>`}
+    ${semOpen === s.id ? '' : `<button class="btn small ghost" onclick="A.semOpen('${s.id}')">${T('semSign')}</button>`}</div>
+    ${semOpen === s.id ? `<div class="grid2" style="margin-top:10px"><div><input id="sn" maxlength="80" placeholder="${T('semName')}"></div><div><input id="sp" maxlength="80" placeholder="${T('semContact')}"></div></div>
+      <div class="row" style="margin-top:8px"><button class="btn small" onclick="A.semSignup('${s.id}')">${T('semSign')}</button><button class="btn small ghost" onclick="A.semOpen(null)">${T('cancel')}</button></div>` : ''}</div>`; }).join('')).join('')}`;
+}
+const artTitle = a => a.title[LANG] || a.title.ru;
+const artBody = a => a.body[LANG] || a.body.ru;
+const artPreview = a => { const p = artBody(a).split(/\n\s*\n/).find(x => !/^(>|##)/.test(x.trim())) || ''; return p.length > 220 ? p.slice(0, 220).replace(/\s+\S*$/, '') + '…' : p; };
+function artV() {
+  const a = ARTICLES.find(x => x.id === artId);
+  if (!a) { semTab = 'art'; return semV(); }
+  const html = artBody(a).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x =>
+    x.startsWith('## ') ? `<h3 style="margin:20px 0 8px">${esc(x.slice(3))}</h3>`
+    : x.startsWith('> ') ? `<blockquote class="art-q">${esc(x.slice(2))}</blockquote>`
+    : `<p>${esc(x)}</p>`).join('');
+  return `<div class="card art"><button class="back" onclick="A.go('sem')">← ${T('artTab')}</button>
+    <h2>${esc(artTitle(a))}</h2>${html}</div>`;
 }
 async function semSignup(id) {
   const n = $('#sn').value.trim(), ph = $('#sp').value.trim();
@@ -1211,7 +1235,7 @@ function setupNotice() {
 window.go = go;
 window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
-  answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
+  answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semTab: k => { semTab = k; semDet = null; render(); }, semDet: id => { semDet = id; render(); }, openArt: id => { artId = id; semTab = 'art'; go('art'); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
   refT: refToggle, refsOpen: v => { refsOpen = v; }, photo: uploadPhoto, eduSet, eduAdd, eduDel, langPick, a2hsClose, a2hsInstall, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; if (i != null) unmiss('nation'); render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c) unmiss('bCountry'); if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,

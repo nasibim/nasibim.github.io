@@ -3,7 +3,7 @@ export const I = {
  tr:{
   h1:'Güvenilir insanlar aracılığıyla nikah',tag:'İslami çerçevede evlenmek isteyen gençler için aracılık platformu',
   desc:'Başvurular diğer kullanıcılara gösterilmez. Eşleştirmeyi ekibimiz yapar ve her aday tanıdığı biri tarafından tavsiye edilir.',
-  apply:'Başvuru yap',sem:'Seminerler',books:'Kitaplar',clogin:'Aday girişi',tlogin:'Ekip girişi',home:'Ana sayfa',cab:'Hesabım',contacts:'İletişim',signin:'Giriş yap',logout:'Çıkış',
+  apply:'Başvuru yap',sem:'Seminerler ve yazılar',books:'Kitaplar',clogin:'Aday girişi',tlogin:'Ekip girişi',home:'Ana sayfa',cab:'Hesabım',contacts:'İletişim',signin:'Giriş yap',logout:'Çıkış',
   howBtn:'Daha fazla bilgi',procL:'Süreç',howH:'Sistem nasıl işliyor?',
   how1:'Anketi doldurursunuz ve referansınızı — sizi tanıyan bir kişiyi — belirtirsiniz',how2:'Ekip anketinizi değerlendirir ve referans olarak gösterdiğiniz kişiyle görüşür',how3:'Ekip uygun bir aday önerir ve iki tarafın da onayını alır',how4:'İki taraf da isterse ekip sizi tanıştırır',
   safeH:'Bilgileriniz bize emanet',safe1:'Anketinizi yalnızca ekip ve size önereceğimiz adaylar görür',safe2:'Soyadı ve iletişim bilgileri ancak iki taraf da onay verince paylaşılır',safe3:'Her aday tanıdık biri tarafından tavsiye edilir',
@@ -68,13 +68,13 @@ export const I = {
   verifySent:'E-postanızı doğrulamak için size bir bağlantı gönderdik.',
   termsText:'Bu metin hazırlanıyor. Burada üyelik kuralları, kişisel verilerin nasıl saklandığı ve kimlerin görebildiği yazılacak.',
   booksT:'Aile üzerine kitaplar',booksP:'Evlenmek isteyenler ve evli olanlar için kitaplar.',all:'Tümü',pre:'Nikahtan önce',married:'Evli olanlar',forAll:'Herkes için',soon:'Yakında ekleyeceğiz',buy:'Nereden alınır →',
-  semT:'Aile ve nikah üzerine seminerler',semP:'İslam’da nikahın anlamı, eş seçimi, haklar ve sorumluluklar, aile hayatı. Herkese açıktır.',speakers:'Konuşmacılar',
+  semTab:'Seminerler',artTab:'Yazılar',artT:'Yazılar',read:'Oku',more:'Ayrıntılar',semWhere:'Yer',semWhen:'Tarih',semT:'Aile ve nikah üzerine seminerler',semP:'İslam’da nikahın anlamı, eş seçimi, haklar ve sorumluluklar, aile hayatı. Herkese açıktır.',speakers:'Konuşmacılar',
   semSign:'Kayıt ol',semName:'Adınız',semContact:'Telefon veya e-posta',cancel:'İptal',semDone:'Kaydınız alındı! Ekip tarihi bildirecek',dateTBA:'Tarih belirlenecek'
  },
  ru:{
   h1:'Никах через доверенных людей',tag:'Платформа-посредник для молодёжи, которая хочет создать семью в рамках Ислама',
   desc:'Анкеты не видны другим пользователям. Пары подбирает команда, а каждого кандидата рекомендует знакомый человек.',
-  apply:'Заполнить анкету',sem:'Семинары',books:'Книги',clogin:'Вход для кандидатов',tlogin:'Вход для команды',home:'На главную',cab:'Мой кабинет',contacts:'Контакты',signin:'Войти',logout:'Выйти',
+  apply:'Заполнить анкету',sem:'Семинары и статьи',books:'Книги',clogin:'Вход для кандидатов',tlogin:'Вход для команды',home:'На главную',cab:'Мой кабинет',contacts:'Контакты',signin:'Войти',logout:'Выйти',
   howBtn:'Узнать больше',procL:'Процесс',howH:'Как работает система?',
   how1:'Вы заполняете анкету и указываете рекомендателя — человека, который вас знает',how2:'Команда рассматривает вашу анкету и связывается с человеком, которого вы указали как рекомендателя',how3:'Команда предлагает пару и спрашивает согласия у каждого',how4:'Если оба согласны — команда знакомит вас',
   safeH:'Ваши данные — наш аманат',safe1:'Вашу анкету видят только команда и кандидаты, которых мы вам предложим',safe2:'Фамилия и контакты передаются, только когда обе стороны согласны',safe3:'Каждого кандидата рекомендует знакомый человек',
@@ -139,13 +139,13 @@ export const I = {
   verifySent:'Мы отправили вам письмо, чтобы подтвердить email.',
   termsText:'Текст готовится. Здесь будут правила платформы, как хранятся личные данные и кто их видит.',
   booksT:'Книги о семье',booksP:'Книги для тех, кто хочет создать семью, и для тех, кто уже в браке.',all:'Все',pre:'Перед никахом',married:'Уже в браке',forAll:'Для всех',soon:'Скоро добавим',buy:'Где купить →',
-  semT:'Семинары о семье и никахе',semP:'Значение никаха в Исламе, выбор супруга, права и обязанности, жизнь в семье. Открыты для всех.',speakers:'Спикеры',
+  semTab:'Семинары',artTab:'Статьи',artT:'Статьи',read:'Прочитать',more:'Подробнее',semWhere:'Где',semWhen:'Когда',semT:'Семинары о семье и никахе',semP:'Значение никаха в Исламе, выбор супруга, права и обязанности, жизнь в семье. Открыты для всех.',speakers:'Спикеры',
   semSign:'Записаться',semName:'Ваше имя',semContact:'Телефон или email',cancel:'Отмена',semDone:'Вы записаны! Команда сообщит дату',dateTBA:'Дата уточняется'
  },
  ky:{
   h1:'Ишенимдүү адамдар аркылуу нике',tag:'Ислам алкагында үй-бүлө курууну каалаган жаштар үчүн ортомчу платформа',
   desc:'Анкеталар башка колдонуучуларга көрүнбөйт. Жупту команда тандайт, ар бир талапкерди тааныш адам сунуштайт.',
-  apply:'Анкета толтуруу',sem:'Семинарлар',books:'Китептер',clogin:'Талапкерлер үчүн кирүү',tlogin:'Команда үчүн кирүү',home:'Башкы бет',cab:'Менин кабинетим',contacts:'Байланыш',signin:'Кирүү',logout:'Чыгуу',
+  apply:'Анкета толтуруу',sem:'Семинарлар жана макалалар',books:'Китептер',clogin:'Талапкерлер үчүн кирүү',tlogin:'Команда үчүн кирүү',home:'Башкы бет',cab:'Менин кабинетим',contacts:'Байланыш',signin:'Кирүү',logout:'Чыгуу',
   howBtn:'Кененирээк',procL:'Процесс',howH:'Система кантип иштейт?',
   how1:'Анкетаны толтуруп, сунуштоочуңузду — сизди тааныган адамды — көрсөтөсүз',how2:'Команда анкетаңызды карап чыгып, сиз сунуштоочу катары көрсөткөн адам менен сүйлөшөт',how3:'Команда жуп сунуштап, эки тараптын тең макулдугун сурайт',how4:'Экөө тең макул болсо, команда тааныштырат',
   safeH:'Маалыматтарыңыз — биз үчүн аманат',safe1:'Анкетаңызды команда жана биз сизге сунуштаган талапкерлер гана көрөт',safe2:'Фамилия жана байланыш эки тарап тең макул болгондо гана берилет',safe3:'Ар бир талапкерди тааныш адам сунуштайт',
@@ -210,7 +210,7 @@ export const I = {
   verifySent:'Email дарегиңизди ырастоо үчүн кат жөнөттүк.',
   termsText:'Текст даярдалып жатат. Бул жерде платформанын эрежелери, жеке маалыматтар кантип сакталары жана аларды ким көрөрү жазылат.',
   booksT:'Үй-бүлө жөнүндө китептер',booksP:'Үй-бүлө курууну каалагандар жана үй-бүлөлүүлөр үчүн китептер.',all:'Баары',pre:'Никеге чейин',married:'Үй-бүлөлүүлөр',forAll:'Баары үчүн',soon:'Жакында кошобуз',buy:'Кайдан сатып алса болот →',
-  semT:'Үй-бүлө жана нике боюнча семинарлар',semP:'Исламдагы никенин мааниси, жар тандоо, укуктар жана милдеттер, үй-бүлөлүк жашоо. Баарына ачык.',speakers:'Спикерлер',
+  semTab:'Семинарлар',artTab:'Макалалар',artT:'Макалалар',read:'Окуу',more:'Кененирээк',semWhere:'Кайда',semWhen:'Качан',semT:'Үй-бүлө жана нике боюнча семинарлар',semP:'Исламдагы никенин мааниси, жар тандоо, укуктар жана милдеттер, үй-бүлөлүк жашоо. Баарына ачык.',speakers:'Спикерлер',
   semSign:'Катталуу',semName:'Атыңыз',semContact:'Телефон же email',cancel:'Жокко чыгаруу',semDone:'Катталдыңыз! Команда датасын билдирет',dateTBA:'Датасы такталат'
  }
 };
