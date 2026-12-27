@@ -241,3 +241,6 @@ textarea{min-height:80px;resize:vertical}
 .diff-item{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line,#eadfce);border-radius:14px;padding:14px 16px}
 .diff-item span{color:var(--gold,#b08d57);font-size:14px;line-height:1.6;flex:none}
 .diff-item p{margin:0;line-height:1.55}
+.diff-box{max-width:640px;margin:0 auto;background:#fff;border:1px solid var(--line,#eadfce);border-radius:16px;padding:20px 22px;text-align:center}
+.diff-box p{margin:8px 0 0;line-height:1.65;text-align:left}
+.diff-star{color:var(--gold,#b08d57)}
