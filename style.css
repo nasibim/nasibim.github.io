@@ -237,3 +237,7 @@ textarea{min-height:80px;resize:vertical}
 .sem-desc{font-size:14px;line-height:1.55;color:var(--muted,#7a6a5a);margin:6px 0 8px}
 .art p{line-height:1.65;margin:0 0 12px}
 .art-q{margin:14px 0;padding:12px 14px;border-left:3px solid var(--gold,#b08d57);background:rgba(176,141,87,.08);border-radius:8px;font-style:italic;line-height:1.6}
+.diff-list{display:grid;gap:10px;max-width:640px;margin:0 auto}
+.diff-item{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line,#eadfce);border-radius:14px;padding:14px 16px}
+.diff-item span{color:var(--gold,#b08d57);font-size:14px;line-height:1.6;flex:none}
+.diff-item p{margin:0;line-height:1.55}
