@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261227e';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227e';
-import { I } from './i18n.js?v=20261227e';
+import * as fb from './fb.js?v=20261227f';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227f';
+import { I } from './i18n.js?v=20261227f';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -748,6 +748,11 @@ function teamV() {
   const body = { cands: candsTV, pros: prosV, match: matchV, pairs: pairsV, refs: refsV, sem: semTeamV, books: booksTeamV, invite: inviteV, admin: adminV }[tab]();
   return seedNote + bar + body;
 }
+// Доступ по полу: полную анкету (фамилия, контакты, фото, место учёбы/работы) видят админ и члены команды того же пола
+const myG = () => ((S.refsPriv || {}).teamG || {})[S.me && S.me.uid] || '';
+const canFull = c => !!(S.me && (S.me.admin || (myG() && myG() === c.g)));
+const sur = c => canFull(c) ? (c.surname || '') : '';
+const HIDE_ANS = ['Дата рождения', 'Школа', 'Учёба после школы', 'Где работает', 'Здоровье', 'Лицей «Сапат»'];
 function candsTV() {
   const teamIds = new Set(S.team.map(t => t.id));
   const all = S.cands.filter(c => c.status !== 'draft' && !teamIds.has(c.id)).sort(byNewest);
@@ -760,7 +765,7 @@ function candsTV() {
       <div class="stat"><b>${cnt('ok')}</b><span>одобрены</span></div><div class="stat"><b>${cnt('pause')}</b><span>в паре</span></div></div>
     <div class="tabs">${['all', 'new', 'check', 'ok', 'pause', 'no'].map(s => `<button class="tab ${filter === s ? 'on' : ''}" onclick="A.filter('${s}')">${s === 'all' ? 'Все' : ST_RU[s]}</button>`).join('')}</div>
     <div class="card list">${shown.length ? shown.map(c => `<div class="item" onclick="A.open('${c.id}')">
-      <div><b>${esc(c.name)} ${esc(c.surname || '')}, ${esc(c.age)}</b> <span class="mini muted">${c.g === 'm' ? 'брат' : 'сестра'}</span>
+      <div><b>${esc(c.name)} ${esc(sur(c))}, ${esc(c.age)}</b> <span class="mini muted">${c.g === 'm' ? 'брат' : 'сестра'}</span>${canFull(c) ? '' : ' <span class="mini muted">· кратко</span>'}
       <div class="mini muted">${esc(c.city)}, ${esc(c.country)} · от ${esc(refName(c) || '—')} · ${fmtDate(c.submittedAt || c.createdAt)}</div></div><span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span></div>`).join('') : '<p class="muted">Пусто</p>'}</div>
     ${drafts ? `<p class="mini muted">Ещё ${drafts} чел. зарегистрировались, но пока не заполнили анкету.</p>` : ''}`;
 }
@@ -768,7 +773,8 @@ function openCand(id) {
   openId = id; if (noteUnsub) noteUnsub();
   noteUnsub = fb.watchCol(`candidates/${id}/notes`, d => { S.notes[id] = d.sort((a, b) => (ts(a.at) || 0) - (ts(b.at) || 0)); softRender(); }, e => console.error(e));
   render(); window.scrollTo(0, 0);
-  if (id && !S.photos[id]) { S.photos[id] = {}; ['full', 'face'].forEach(k => fb.get(`candidates/${id}/photos/${k}`).then(d => { if (d && d.data) { S.photos[id][k] = d.data; softRender(); } }).catch(() => {})); }
+  const oc = S.cands.find(x => x.id === id);
+  if (id && oc && canFull(oc) && !S.photos[id]) { S.photos[id] = {}; ['full', 'face'].forEach(k => fb.get(`candidates/${id}/photos/${k}`).then(d => { if (d && d.data) { S.photos[id][k] = d.data; softRender(); } }).catch(() => {})); }
 }
 function candV(c) {
   const refLines = refIds(c).map(id => id === 'other'
@@ -783,14 +789,16 @@ function candV(c) {
   }[c.status] || '';
   const notes = S.notes[c.id] || [];
   const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+  const full = canFull(c), f = c.form || {};
+  const lim = full ? '' : `<p class="mini muted" style="margin:8px 0 0">${myG() || S.me.admin ? 'Это анкета ' + (c.g === 'm' ? 'брата' : 'сестры') + ': вы видите общие сведения. Фамилию, контакты, фото и места учёбы/работы видят члены команды того же пола.' : 'Админ ещё не указал ваш пол в команде, поэтому вы видите только общие сведения.'}</p>`;
   return `<div class="card"><button class="back" onclick="A.open(null)">← Все анкеты</button>
-    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(c.name)} ${esc(c.surname || '')}, ${esc(c.age)}</h2><span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span></div>
+    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(c.name)} ${esc(sur(c))}, ${esc(c.age)}</h2><span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span></div>
     <dl class="kv" style="margin-top:12px">
-      ${row('Пол', c.g === 'm' ? 'Брат' : 'Сестра')}${row('Где живёт', [...new Set([c.city, (c.form || {}).region, c.country].filter(Boolean))].join(', '))}${row('Телефон', c.contact)}${row('Email', c.email)}
-      ${row('Образование', c.edu)}${row('Работа', c.work)}${row('Положение', c.marital)}${row('Практика', c.practice)}${row('О себе', c.about)}${row('Ищет', c.want)}
-      ${(c.ans || []).map(a => row(a.k, a.v)).join('')}${row('Анкета подана', fmtDate(c.submittedAt))}
-    </dl></div>
-  ${(() => { const ph = S.photos[c.id] || {}; return (ph.full || ph.face) ? `<div class="card"><h3>Фото</h3><div class="ph-team">${['full', 'face'].filter(k => ph[k]).map(k => `<a href="${ph[k]}" target="_blank"><img src="${ph[k]}" alt=""></a>`).join('')}</div></div>` : ''; })()}
+      ${row('Пол', c.g === 'm' ? 'Брат' : 'Сестра')}${row('Где живёт', [...new Set([c.city, (c.form || {}).region, c.country].filter(Boolean))].join(', '))}${full ? row('Телефон', c.contact) + row('Email', c.email) : ''}
+      ${row('Образование', full ? c.edu : f.eduLevel)}${row('Работа', full ? c.work : f.workSt)}${row('Положение', c.marital)}${row('Практика', c.practice)}${row('О себе', c.about)}${row('Ищет', c.want)}
+      ${(c.ans || []).filter(a => full || !HIDE_ANS.includes(a.k)).map(a => row(a.k, a.v)).join('')}${row('Анкета подана', fmtDate(c.submittedAt))}
+    </dl>${lim}</div>
+  ${(() => { const ph = full ? (S.photos[c.id] || {}) : {}; return (ph.full || ph.face) ? `<div class="card"><h3>Фото</h3><div class="ph-team">${['full', 'face'].filter(k => ph[k]).map(k => `<a href="${ph[k]}" target="_blank"><img src="${ph[k]}" alt=""></a>`).join('')}</div></div>` : ''; })()}
   <div class="card"><h3>Рекомендатель</h3>
     ${refLines.length ? refLines.map(l => `<p style="margin:0 0 8px">${l}</p>`).join('') : '<p class="muted">—</p>'}
     <h3 style="margin-top:14px">Заметки команды</h3>
@@ -901,7 +909,7 @@ function matchV() {
   for (const m of men) for (const f of women) { if (paired.has(m.id + '|' + f.id)) continue; const r = scorePair(m, f); if (r) res.push({ m, f, ...r }); }
   res.sort((x, y) => y.score - x.score);
   const list = matchShowAll ? res : res.filter(r => r.score >= 50).slice(0, 30);
-  const who = c => `<b>${esc((c.name + ' ' + (c.surname || '')).trim())}</b>, ${esc(c.age)} · ${esc([c.city, c.country].filter(Boolean).join(', '))} <span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span>
+  const who = c => `<b>${esc((c.name + ' ' + sur(c)).trim())}</b>, ${esc(c.age)} · ${esc([c.city, c.country].filter(Boolean).join(', '))} <span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span>
     <button class="btn small ghost" style="margin-left:6px" onclick="A.matchOpen('${c.id}')">Анкета</button>`;
   return `<div class="card"><h3>🤖 Подбор пар</h3>
     <p class="mini muted">Система сравнивает анкеты (возраст, город, намаз, языки, национальность, образование, сроки) и показывает самые подходящие пары. Чем больше общих языков, тем выше совместимость; без общего языка пару не предложит. Это только подсказка: откройте анкеты, обсудите с командой и решите сами. Анкеты никуда не отправляются — всё считается на этой странице.</p>
@@ -918,7 +926,7 @@ function matchV() {
 
 function pairsV() {
   const okM = S.cands.filter(c => c.g === 'm' && c.status === 'ok'), okF = S.cands.filter(c => c.g === 'f' && c.status === 'ok');
-  const opt = (arr, k) => `<option value="">— выбрать —</option>` + arr.map(c => `<option value="${c.id}" ${pairDraft[k] === c.id ? 'selected' : ''}>${esc(c.name)} ${esc(c.surname || '')}, ${esc(c.age)} · ${esc(c.city)}</option>`).join('');
+  const opt = (arr, k) => `<option value="">— выбрать —</option>` + arr.map(c => `<option value="${c.id}" ${pairDraft[k] === c.id ? 'selected' : ''}>${esc(c.name)} ${esc(sur(c))}, ${esc(c.age)} · ${esc(c.city)}</option>`).join('');
   const preview = id => { const c = S.cands.find(x => x.id === id); return c ? `<div class="mini muted" style="margin-top:6px">${esc(c.edu)} · ${esc(c.work)}<br>${esc(c.practice)}<br><i>Ищет:</i> ${esc(c.want)}</div>` : ''; };
   return `<div class="card"><h3>Предложить пару</h3>
     <p class="muted mini">Здесь только одобренные анкеты. После «Предложить» оба кандидата увидят друг друга в кабинете (без фамилии и контактов) и смогут ответить.</p>
@@ -997,7 +1005,7 @@ async function addRef() {
   const refs = { m: [...S.refs.m], f: [...S.refs.f] }; refs[g].push({ id, name, city: $('#rf_city').value.trim() });
   const phones = { ...(S.refsPriv.phones || {}), [id]: $('#rf_phone').value.trim() };
   const emails = { ...(S.refsPriv.emails || {}), [id]: $('#rf_email').value.trim().toLowerCase() };
-  await safe(() => fb.batch([{ op: 'set', path: 'settings/referrers', data: refs }, { op: 'set', path: 'settings/referrersPrivate', data: { phones, emails } }]), 'Не удалось сохранить');
+  await safe(() => fb.batch([{ op: 'set', path: 'settings/referrers', data: refs }, { op: 'set', path: 'settings/referrersPrivate', data: { ...privData(), phones, emails } }]), 'Не удалось сохранить');
   toast('Добавлено');
 }
 async function delRef(g, id) {
@@ -1005,7 +1013,7 @@ async function delRef(g, id) {
   const refs = { m: S.refs.m.filter(r => r.id !== id), f: S.refs.f.filter(r => r.id !== id) };
   const phones = { ...(S.refsPriv.phones || {}) }; delete phones[id];
   const emails = { ...(S.refsPriv.emails || {}) }; delete emails[id];
-  await safe(() => fb.batch([{ op: 'set', path: 'settings/referrers', data: refs }, { op: 'set', path: 'settings/referrersPrivate', data: { phones, emails } }]), 'Не удалось сохранить');
+  await safe(() => fb.batch([{ op: 'set', path: 'settings/referrers', data: refs }, { op: 'set', path: 'settings/referrersPrivate', data: { ...privData(), phones, emails } }]), 'Не удалось сохранить');
 }
 
 // ---------- Будущие кандидаты ----------
@@ -1098,14 +1106,16 @@ let adminBusy = false;
 function adminV() {
   const members = [...S.team].sort((a, b) => (b.admin === true) - (a.admin === true) || String(a.name).localeCompare(String(b.name)));
   return `<div class="card"><h3>Команда (${members.length})</h3>
-    <p class="mini muted">Эту вкладку видите только вы. Члены команды видят все анкеты и могут подбирать пары.</p>
+    <p class="mini muted">Эту вкладку видите только вы. Укажите пол каждого члена команды: полную анкету (фамилия, контакты, фото, места учёбы и работы) он увидит только у кандидатов своего пола, у остальных — общие сведения. Вы как админ видите всё.</p>
     ${members.map(m => `<div class="row" style="justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:10px 0">
-      <div><b>${esc(m.name)}</b> ${m.admin ? '<span class="pill p-ok">админ</span>' : ''}<div class="mini muted">${esc(m.email || '')}${m.addedBy ? ' · добавил(а) ' + esc(m.addedBy) : ''}${m.addedAt ? ' · ' + fmtDate(m.addedAt) : ''}</div></div>
+      <div><b>${esc(m.name)}</b> ${m.admin ? '<span class="pill p-ok">админ</span>' : ''}
+        <select class="g-sel" onchange="A.setTeamG('${m.id}', this.value)" style="width:auto;display:inline-block;padding:4px 8px;margin-left:6px"><option value="" ${!((S.refsPriv.teamG || {})[m.id]) ? 'selected' : ''}>пол?</option><option value="m" ${(S.refsPriv.teamG || {})[m.id] === 'm' ? 'selected' : ''}>брат</option><option value="f" ${(S.refsPriv.teamG || {})[m.id] === 'f' ? 'selected' : ''}>сестра</option></select><div class="mini muted">${esc(m.email || '')}${m.addedBy ? ' · добавил(а) ' + esc(m.addedBy) : ''}${m.addedAt ? ' · ' + fmtDate(m.addedAt) : ''}</div></div>
       ${m.id === S.me.uid || m.admin ? '' : `<button class="btn small ghost" onclick="A.removeMember('${m.id}')">Убрать из команды</button>`}</div>`).join('')}</div>
   <div class="card"><h3>Зарегистрировать члена команды</h3>
     <p class="mini muted">Введите имя и email. Человеку придёт письмо со ссылкой — по ней он сам задаст пароль, а потом войдёт через «Вход для команды». Анкету кандидата заполнять не нужно.</p>
     <label>Имя</label><input id="adm_name" maxlength="60" placeholder="Например: Айдай эже">
     <label>Email</label><input id="adm_email" type="email" placeholder="name@gmail.com">
+    <label>Пол</label><select id="adm_g"><option value="">— выбрать —</option><option value="f">Сестра</option><option value="m">Брат</option></select>
     <div class="row" style="margin-top:12px"><button class="btn" ${adminBusy ? 'disabled' : ''} onclick="A.addMember()">${adminBusy ? 'Создаём…' : 'Зарегистрировать'}</button></div>
   </div>`;
 }
@@ -1115,6 +1125,7 @@ async function addMember() {
   const email = ($('#adm_email').value || '').trim().toLowerCase();
   if (!name) return toast('Укажите имя');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('Проверьте email');
+  const g = $('#adm_g').value; if (!g) return toast('Укажите пол');
   if (S.team.some(m => (m.email || '').toLowerCase() === email)) return toast('Этот человек уже в команде');
   const data = { name, email, addedBy: S.me.name, addedAt: fb.now() };
   // Если человек уже зарегистрировался сам как кандидат — просто переводим его в команду
@@ -1124,12 +1135,14 @@ async function addMember() {
     const ops = [{ op: 'set', path: 'team/' + cand.id, data }];
     if (cand.status === 'draft') ops.push({ op: 'delete', path: 'candidates/' + cand.id });
     await safe(() => fb.batch(ops), 'Не удалось добавить');
+    await setTeamG(cand.id, g, true);
     toast(name + ' теперь в команде'); render(); return;
   }
   adminBusy = true; render();
   try {
     const uid = await fb.createAccountFor(email, LANG === 'tr' ? 'tr' : 'ru');
     await fb.set('team/' + uid, data);
+    await setTeamG(uid, g, true);
     toast(`Готово! ${name} получит письмо на ${email}, чтобы задать пароль.`);
   } catch (e) {
     console.error(e);
@@ -1137,6 +1150,13 @@ async function addMember() {
     toast(c === 'auth/email-already-in-use' ? 'Этот email уже зарегистрирован на сайте. Попросите человека написать вам — добавим вручную.'
       : c === 'auth/invalid-email' ? 'Неверный email' : 'Не удалось зарегистрировать: ' + (c || e.message));
   } finally { adminBusy = false; render(); }
+}
+const privData = () => { const { id, ...r } = S.refsPriv || {}; return r; };
+async function setTeamG(id, g, quiet) {
+  const teamG = { ...((S.refsPriv || {}).teamG || {}) }; if (g) teamG[id] = g; else delete teamG[id];
+  S.refsPriv = { ...S.refsPriv, teamG };
+  await safe(() => fb.set('settings/referrersPrivate', privData()), 'Не удалось сохранить');
+  if (!quiet) toast('Сохранено');
 }
 async function removeMember(id) {
   const m = S.team.find(x => x.id === id); if (!m) return;
@@ -1197,7 +1217,7 @@ window.A = {
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
-  addMember, removeMember
+  addMember, removeMember, setTeamG
 };
 // ---------- «Добавить на главный экран» ----------
 let installEvt = null;
