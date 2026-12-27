@@ -1,8 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261227g';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227g';
-import { I } from './i18n.js?v=20261227g';
-import { ARTICLES } from './articles.js?v=20261227g';
+import * as fb from './fb.js?v=20261227h';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227h';
+import { I } from './i18n.js?v=20261227h';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -13,7 +12,7 @@ const T = k => (I[LANG] && I[LANG][k] !== undefined) ? I[LANG][k] : (I.ru[k] !==
 const S = { photos: {},
   user: null, role: null, me: null, cand: undefined, myPairs: [], contacts: {},
   cands: [], notes: {}, pairs: [], prospects: [], signups: [], team: [],
-  seminars: [], books: [], refs: { m: [], f: [] }, refsPriv: { phones: {} }, booted: false
+  seminars: [], articles: [], books: [], refs: { m: [], f: [] }, refsPriv: { phones: {} }, booted: false
 };
 let view = 'home', tab = 'cands', filter = 'all', openId = null, cabTab = 'app';
 let reg = {}, regStep = 1, su = {}, pairDraft = { m: '', f: '' }, semOpen = null, semTab = 'sem', semDet = null, artId = null, bookFilter = 'all', prosFilter = 'all', prosForm = false;
@@ -55,6 +54,7 @@ function boot() {
   fb.init(firebaseConfig);
   // Публичные данные: семинары, книги, список рекомендателей
   fb.watchCol('seminars', d => { S.seminars = d; softRender(); });
+  fb.watchCol('articles', d => { S.articles = d.sort((a, b) => (ts(b.createdAt) || 0) - (ts(a.createdAt) || 0)); softRender(); }, e => console.error(e));
   fb.watchCol('books', d => { S.books = d; softRender(); });
   fb.watchDoc('settings/referrers', d => { S.refs = { m: (d && d.m) || [], f: (d && d.f) || [] }; softRender(); });
   fb.onAuth(onUser);
@@ -696,7 +696,7 @@ async function submitReg() {
 function semV() {
   const tabs = `<div class="tabs" style="margin:0 0 4px">${[['sem', T('semTab')], ['art', T('artTab')]].map(([k, l]) => `<button class="tab ${semTab === k ? 'on' : ''}" onclick="A.semTab('${k}')">${l}</button>`).join('')}</div>`;
   if (semTab === 'art') return `<div class="card"><button class="back" onclick="A.go('home')">← ${T('back')}</button><h2>${T('artT')}</h2>${tabs}</div>
-    ${ARTICLES.map(a => `<div class="card"><b style="font-size:17px">${esc(artTitle(a))}</b>
+    ${S.articles.map(a => `<div class="card"><b style="font-size:17px">${esc(artTitle(a))}</b>
       <p class="sem-desc">${esc(artPreview(a))}</p>
       <button class="btn small" onclick="A.openArt('${a.id}')">${T('read')}</button></div>`).join('') || `<p class="muted center">${T('soon')}</p>`}`;
   const cities = [...new Set(S.seminars.map(s => s.city || ''))];
@@ -717,11 +717,11 @@ function semV() {
     ${semOpen === s.id ? `<div class="grid2" style="margin-top:10px"><div><input id="sn" maxlength="80" placeholder="${T('semName')}"></div><div><input id="sp" maxlength="80" placeholder="${T('semContact')}"></div></div>
       <div class="row" style="margin-top:8px"><button class="btn small" onclick="A.semSignup('${s.id}')">${T('semSign')}</button><button class="btn small ghost" onclick="A.semOpen(null)">${T('cancel')}</button></div>` : ''}</div>`; }).join('')).join('')}`;
 }
-const artTitle = a => a.title[LANG] || a.title.ru;
-const artBody = a => a.body[LANG] || a.body.ru;
+const artTitle = a => a.title || '';
+const artBody = a => a.body || '';
 const artPreview = a => { const p = artBody(a).split(/\n\s*\n/).find(x => !/^(>|##)/.test(x.trim())) || ''; return p.length > 220 ? p.slice(0, 220).replace(/\s+\S*$/, '') + '…' : p; };
 function artV() {
-  const a = ARTICLES.find(x => x.id === artId);
+  const a = S.articles.find(x => x.id === artId);
   if (!a) { semTab = 'art'; return semV(); }
   const html = artBody(a).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x =>
     x.startsWith('## ') ? `<h3 style="margin:20px 0 8px">${esc(x.slice(3))}</h3>`
@@ -765,11 +765,11 @@ function booksV() {
 // ================= Панель команды =================
 function teamV() {
   if (S.role !== 'team') return loginV('team');
-  const tabs = [['cands', 'Анкеты'], ['pros', 'Будущие кандидаты'], ['match', '🤖 Подбор'], ['pairs', 'Пары'], ['refs', 'Рекомендатели'], ['sem', 'Семинары'], ['books', 'Книги'], ['invite', 'Пригласить'], ...(S.me.admin ? [['admin', '⚙️ Админ']] : [])];
+  const tabs = [['cands', 'Анкеты'], ['pros', 'Будущие кандидаты'], ['match', '🤖 Подбор'], ['pairs', 'Пары'], ['refs', 'Рекомендатели'], ['sem', 'Семинары'], ['arts', 'Статьи'], ['books', 'Книги'], ['invite', 'Пригласить'], ...(S.me.admin ? [['admin', '⚙️ Админ']] : [])];
   if (tab === 'admin' && !S.me.admin) tab = 'cands';
   const bar = `<div class="tabs">${tabs.map(([k, t]) => `<button class="tab ${tab === k ? 'on' : ''}" onclick="A.tab('${k}')">${t}</button>`).join('')}</div>`;
   const seedNote = (!S.books.length && !S.seminars.length) ? `<div class="card note">База пока пустая. <button class="btn small" onclick="A.seed()">Заполнить стартовыми данными</button><br><span class="mini">Добавит книги, семинары и список «Будущие кандидаты». Это нужно сделать один раз.</span></div>` : '';
-  const body = { cands: candsTV, pros: prosV, match: matchV, pairs: pairsV, refs: refsV, sem: semTeamV, books: booksTeamV, invite: inviteV, admin: adminV }[tab]();
+  const body = { cands: candsTV, pros: prosV, match: matchV, pairs: pairsV, refs: refsV, sem: semTeamV, arts: artsTeamV, books: booksTeamV, invite: inviteV, admin: adminV }[tab]();
   return seedNote + bar + body;
 }
 // Доступ по полу: полную анкету (фамилия, контакты, фото, место учёбы/работы) видят админ и члены команды того же пола
@@ -1090,6 +1090,24 @@ async function addSem() {
 }
 const delSem = id => confirm('Удалить семинар?') && safe(() => fb.remove('seminars/' + id), 'Не удалось удалить');
 
+// ---------- Статьи (команда) ----------
+function artsTeamV() {
+  return `<div class="card"><h3>Опубликовать статью</h3>
+    <p class="mini muted">Статья сразу появится на сайте в разделе «Семинары и статьи» → «Статьи». Абзацы разделяйте пустой строкой. Подзаголовок — строка, начинающаяся с «## ». Цитата (аят, хадис) — строка, начинающаяся с «> ».</p>
+    <label>Заголовок</label><input id="a_title" maxlength="150">
+    <label>Текст</label><textarea id="a_body" maxlength="40000" style="min-height:260px"></textarea>
+    <div class="row" style="margin-top:12px"><button class="btn" onclick="A.addArt()">Опубликовать</button></div></div>` +
+    S.articles.map(a => `<div class="card"><b>${esc(a.title)}</b><p class="mini muted" style="margin:4px 0">${fmtDate(a.createdAt)} · ${esc(a.by || '')}</p>
+      <div class="row"><button class="btn small ghost" onclick="A.openArt('${a.id}')">Открыть на сайте</button><button class="btn small ghost" onclick="A.delArt('${a.id}')">Удалить</button></div></div>`).join('');
+}
+async function addArt() {
+  const title = $('#a_title').value.trim(), body = $('#a_body').value.trim();
+  if (!title || !body) return toast('Укажите заголовок и текст');
+  await safe(() => fb.add('articles', { title, body, by: S.me.name, createdAt: fb.now() }), 'Не удалось опубликовать');
+  toast('Статья опубликована');
+}
+const delArt = id => confirm('Удалить статью?') && safe(() => fb.remove('articles/' + id), 'Не удалось удалить');
+
 // ---------- Книги (команда) ----------
 function booksTeamV() {
   return `<div class="card"><h3>Добавить книгу</h3>
@@ -1241,7 +1259,7 @@ window.A = {
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
-  addMember, removeMember, setTeamG
+  addMember, removeMember, setTeamG, addArt, delArt
 };
 // ---------- «Добавить на главный экран» ----------
 let installEvt = null;

@@ -99,6 +99,7 @@ service cloud.firestore {
     // ---------- Публичное (читают все, меняет команда) ----------
     match /settings/referrers { allow read: if true; allow write: if isTeam(); }
     match /seminars/{id}      { allow read: if true; allow write: if isTeam(); }
+    match /articles/{id}      { allow read: if true; allow write: if isTeam(); }
     match /books/{id}         { allow read: if true; allow write: if isTeam(); }
 
     // ---------- Запись на семинар: может любой, читает только команда ----------
