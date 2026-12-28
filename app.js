@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261227r';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227r';
-import { I } from './i18n.js?v=20261227r';
+import * as fb from './fb.js?v=20261227s';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227s';
+import { I } from './i18n.js?v=20261227s';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -136,6 +136,35 @@ function render() {
   else html = (views[view] || homeV)();
   $('#app').innerHTML = html;
   if (view === 'reg') saveDraft();
+  if (pub) reveal();
+}
+
+// ---------- Плавное появление блоков при прокрутке ----------
+const RV_SEL = {
+  home: '.hero > *, .hsec .s-label, .hsec h2, .step-card, .about-home, .diff-box, .trust-item, .cta-box',
+  sem: '#app > .card, #app > h3', books: '#app > .card, .book', contact: '#app > .card', art: '#app > .card'
+};
+const rvSeen = new Set();
+// Подстраховка: при быстрой прокрутке открываем всё, что уже выше нижнего края экрана
+let rvTick = false;
+addEventListener('scroll', () => { if (rvTick) return; rvTick = true; requestAnimationFrame(() => { rvTick = false;
+  document.querySelectorAll('#app .rv:not(.in)').forEach(el => { if (el.getBoundingClientRect().top < innerHeight) { el.classList.add('in'); rvSeen.add(el.dataset.rk); } }); }); }, { passive: true });
+let rvIO = null;
+function reveal() {
+  const sel = RV_SEL[view];
+  if (!sel || !('IntersectionObserver' in window)) return;
+  if (!rvIO) rvIO = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting && e.boundingClientRect.top > 0) return; // ещё ниже экрана
+    e.target.classList.add('in'); rvSeen.add(e.target.dataset.rk); rvIO.unobserve(e.target);
+  }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  rvIO.disconnect();
+  $('#app').querySelectorAll(sel).forEach((el, i) => {
+    const key = view + ':' + i; el.dataset.rk = key; el.classList.add('rv');
+    if (rvSeen.has(key)) { el.classList.add('in'); return; }
+    const sib = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0;
+    if (el.matches('.step-card, .trust-item, .hero > *')) el.style.transitionDelay = Math.min(sib, 5) * 110 + 'ms';
+    rvIO.observe(el);
+  });
 }
 
 // ================= Главная =================
