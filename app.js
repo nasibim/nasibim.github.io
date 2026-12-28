@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261227u';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227u';
-import { I } from './i18n.js?v=20261227u';
+import * as fb from './fb.js?v=20261227v';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227v';
+import { I } from './i18n.js?v=20261227v';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -141,7 +141,7 @@ function render() {
 
 // ---------- Плавное появление блоков при прокрутке ----------
 const RV_SEL = {
-  home: '.hero > *, .hsec .s-label, .hsec h2, .step-card, .about-home, .diff-box, .trust-item, .cta-box',
+  home: '.hero > *, .hsec .s-label, .hsec h2, .step-card, .about-home, .diff-box, .note-box, .trust-item, .cta-box',
   sem: '#app > .card, #app > h3', arts: '#app > .card', books: '#app > .card, .book', contact: '#app > .card', art: '#app > .card'
 };
 const rvSeen = new Set();
@@ -192,9 +192,8 @@ function homeV() {
       ${T('aboutP').map(p => `<p>${p}</p>`).join('')}
     </div>
   </section>
-  <section class="hsec">
-    <h2 class="sec-h">${T('forH')}</h2>
-    <div class="diff-box"><span class="diff-star">✦</span>${T('forP').map(p => `<p>${p}</p>`).join('')}</div>
+  <section class="hsec" style="padding-top:0">
+    <div class="note-box"><div class="note-ic">!</div><div><p><b>${T('forP')[0]}</b></p><p>${T('forP')[1]}</p></div></div>
   </section>
   <section class="hsec">
     <h2 class="sec-h">${T('diffH')}</h2>
