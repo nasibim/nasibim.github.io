@@ -257,3 +257,8 @@ textarea{min-height:80px;resize:vertical}
 .sw:first-child{border-top:0}
 .sw .item{border-top:0!important;background:var(--card,#fffdf9);position:relative;z-index:1;transition:transform .25s ease;touch-action:pan-y}
 .sw-del{position:absolute;right:0;top:0;bottom:0;width:96px;border:0;background:#c0392b;color:#fff;font-weight:600;font-size:14px;cursor:pointer}
+.gseg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:5px;border-radius:14px;margin:0 0 12px}
+.gseg button{border:0;background:transparent;padding:11px 8px;border-radius:10px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+.gseg button.on{background:var(--brown);color:#fff;box-shadow:0 3px 10px rgba(139,94,60,.25)}
+.gseg button span{display:inline-block;min-width:22px;padding:1px 7px;margin-left:4px;border-radius:10px;background:rgba(0,0,0,.08);font-size:13px}
+.gseg button.on span{background:rgba(255,255,255,.25)}

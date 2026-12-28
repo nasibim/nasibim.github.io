@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261228a';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261228a';
-import { I } from './i18n.js?v=20261228a';
+import * as fb from './fb.js?v=20261228b';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261228b';
+import { I } from './i18n.js?v=20261228b';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -816,14 +816,18 @@ const myG = () => ((S.refsPriv || {}).teamG || {})[S.me && S.me.uid] || '';
 const canFull = c => !!(S.me && (S.me.admin || (myG() && myG() === c.g)));
 const sur = c => canFull(c) ? (c.surname || '') : '';
 const HIDE_ANS = ['Дата рождения', 'Школа', 'Учёба после школы', 'Где работает', 'Здоровье', 'Лицей «Сапат»'];
+let gFilter = 'f';
 function candsTV() {
   const teamIds = new Set(S.team.map(t => t.id));
   const all = S.cands.filter(c => c.status !== 'draft' && !teamIds.has(c.id)).sort(byNewest);
   if (openId) { const c = S.cands.find(x => x.id === openId); if (c) return candV(c); openId = null; }
-  const cnt = s => all.filter(c => c.status === s).length;
-  const shown = all.filter(c => filter === 'all' || c.status === filter);
+  const gAll = all.filter(c => c.g === gFilter);
+  const cnt = s => gAll.filter(c => c.status === s).length;
+  const shown = gAll.filter(c => filter === 'all' || c.status === filter);
+  const gn = g => all.filter(c => c.g === g).length;
   const drafts = S.cands.filter(c => c.status === 'draft' && !teamIds.has(c.id)).length;
-  return `<div class="row stats">
+  return `<div class="gseg">${[['f', 'Женщины'], ['m', 'Мужчины']].map(([g, l]) => `<button class="${gFilter === g ? 'on' : ''}" onclick="A.gFilter('${g}')">${l} <span>${gn(g)}</span></button>`).join('')}</div>
+    <div class="row stats">
       <div class="stat"><b>${cnt('new')}</b><span>новые</span></div><div class="stat"><b>${cnt('check')}</b><span>на проверке</span></div>
       <div class="stat"><b>${cnt('ok')}</b><span>одобрены</span></div><div class="stat"><b>${cnt('pause')}</b><span>в паре</span></div></div>
     <div class="tabs">${['all', 'new', 'check', 'ok', 'pause', 'no'].map(s => `<button class="tab ${filter === s ? 'on' : ''}" onclick="A.filter('${s}')">${s === 'all' ? 'Все' : ST_RU[s]}</button>`).join('')}</div>
@@ -1339,7 +1343,7 @@ window.go = go;
 window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
   answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semTab: k => { semTab = k; semDet = null; render(); }, semDet: id => { semDet = id; render(); }, openArt: id => { artId = id; go('art'); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
-  tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
+  tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, gFilter: g => { gFilter = g; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
   refT: refToggle, refsOpen: v => { refsOpen = v; }, photo: uploadPhoto, eduSet, eduAdd, eduDel, langPick, a2hsClose, a2hsInstall, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; if (i != null) unmiss('nation'); render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c) unmiss('bCountry'); if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
