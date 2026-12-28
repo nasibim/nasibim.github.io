@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261227t';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227t';
-import { I } from './i18n.js?v=20261227t';
+import * as fb from './fb.js?v=20261227u';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227u';
+import { I } from './i18n.js?v=20261227u';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -118,7 +118,7 @@ function render() {
   $('#langbox').innerHTML = pub ? `<div class="lang">${['tr', 'ru', 'ky'].map(l => `<button class="${LANG === l ? 'on' : ''}" onclick="A.setLang('${l}')">${l.toUpperCase()}</button>`).join('')}</div>` : '';
   const isCand = S.role === 'cand';
   $('#nav').innerHTML = pub ? [
-    ['home', T('home')], ['sem', T('sem')], ['books', T('books')],
+    ['home', T('home')], ['sem', T('sem')], ['arts', T('artTab')], ['books', T('books')],
     ['contact', T('contacts')], isCand ? ['cab', T('cab')] : ['clogin', T('clogin')], ...(isCand ? [] : [['login', T('tlogin')]])
   ].map(([v, t]) => `<a onclick="A.go('${v}')" class="${view === v ? 'on' : ''}">${t}</a>`).join('') : '';
   $('#authbox').innerHTML = (pub && !S.user) ? `<button class="btn small pill-out" onclick="A.go('clogin')">${T('signin')}</button>` : '';
@@ -130,7 +130,7 @@ function render() {
   $('#foot').innerHTML = `<div>${L('contact')} <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></div>` + (pub ? `<div class="foot-links"><a onclick="A.go('terms')">${T('termsF')}</a><a onclick="A.go('terms')">${T('privF')}</a><a onclick="A.go('contact')">${T('contacts')}</a></div><div class="foot-copy">© ${new Date().getFullYear()} Nasibim. ${T('rights')}</div>` : '');
   document.documentElement.lang = LANG;
   document.body.dataset.view = view;
-  const views = { home: homeV, sem: semV, art: artV, books: booksV, contact: contactV, terms: termsV, clogin: () => loginV('cand'), login: () => loginV('team'), signup: signupV, cab: cabV, reg: regV, team: teamV };
+  const views = { home: homeV, sem: semV, arts: artsV, art: artV, books: booksV, contact: contactV, terms: termsV, clogin: () => loginV('cand'), login: () => loginV('team'), signup: signupV, cab: cabV, reg: regV, team: teamV };
   let html;
   if (!S.booted && ['cab', 'reg', 'team'].includes(view)) html = `<p class="loading">${T('loading')}</p>`;
   else html = (views[view] || homeV)();
@@ -142,7 +142,7 @@ function render() {
 // ---------- Плавное появление блоков при прокрутке ----------
 const RV_SEL = {
   home: '.hero > *, .hsec .s-label, .hsec h2, .step-card, .about-home, .diff-box, .trust-item, .cta-box',
-  sem: '#app > .card, #app > h3', books: '#app > .card, .book', contact: '#app > .card', art: '#app > .card'
+  sem: '#app > .card, #app > h3', arts: '#app > .card', books: '#app > .card, .book', contact: '#app > .card', art: '#app > .card'
 };
 const rvSeen = new Set();
 // Подстраховка: при быстрой прокрутке открываем всё, что уже выше нижнего края экрана
@@ -732,17 +732,18 @@ async function submitReg() {
 }
 
 // ================= Семинары (публично) =================
-function semV() {
-  const tabs = `<div class="tabs" style="margin:0 0 4px">${[['sem', T('semTab')], ['art', T('artTab')]].map(([k, l]) => `<button class="tab ${semTab === k ? 'on' : ''}" onclick="A.semTab('${k}')">${l}</button>`).join('')}</div>`;
-  if (semTab === 'art') return `<div class="card"><button class="back" onclick="A.go('home')">← ${T('back')}</button><h2>${T('artT')}</h2>${tabs}</div>
+function artsV() {
+  return `<div class="card"><button class="back" onclick="A.go('home')">← ${T('back')}</button><h2>${T('artT')}</h2></div>
     ${S.articles.map(a => `<div class="card"><b style="font-size:17px">${esc(artTitle(a))}</b>
       <p class="sem-desc">${esc(artPreview(a))}</p>
       <button class="btn small" onclick="A.openArt('${a.id}')">${T('read')}</button></div>`).join('') || `<p class="muted center">${T('soon')}</p>`}`;
+}
+function semV() {
   const cities = [...new Set(S.seminars.map(s => s.city || ''))];
   const speakers = [...new Set(S.seminars.map(s => s.speaker).filter(Boolean))];
   const short = t => t.length > 160 ? t.slice(0, 160).replace(/\s+\S*$/, '') + '…' : t;
   return `<div class="card"><button class="back" onclick="A.go('home')">← ${T('back')}</button>
-    <h2>${T('semT')}</h2>${tabs}<p class="muted">${T('semP')}</p>
+    <h2>${T('semT')}</h2><p class="muted">${T('semP')}</p>
     ${speakers.length ? `<p class="mini" style="margin:0"><b>${T('speakers')}:</b> ${speakers.map(esc).join(' · ')}</p>` : ''}</div>
   ${S.seminars.length ? '' : `<p class="muted center">${T('soon')}</p>`}
   ${cities.map(city => `<h3 style="margin:18px 4px 8px">${esc(city || T('placeTBA'))}</h3>` + S.seminars.filter(s => (s.city || '') === city).map(s => {
@@ -761,12 +762,12 @@ const artBody = a => a.body || '';
 const artPreview = a => { const p = artBody(a).split(/\n\s*\n/).find(x => !/^(>|##)/.test(x.trim())) || ''; return p.length > 220 ? p.slice(0, 220).replace(/\s+\S*$/, '') + '…' : p; };
 function artV() {
   const a = S.articles.find(x => x.id === artId);
-  if (!a) { semTab = 'art'; return semV(); }
+  if (!a) return artsV();
   const html = artBody(a).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x =>
     x.startsWith('## ') ? `<h3 style="margin:20px 0 8px">${esc(x.slice(3))}</h3>`
     : x.startsWith('> ') ? `<blockquote class="art-q">${esc(x.slice(2))}</blockquote>`
     : `<p>${esc(x)}</p>`).join('');
-  return `<div class="card art"><button class="back" onclick="A.go('sem')">← ${T('artTab')}</button>
+  return `<div class="card art"><button class="back" onclick="A.go('arts')">← ${T('artTab')}</button>
     <h2>${esc(artTitle(a))}</h2>${html}</div>`;
 }
 async function semSignup(id) {
@@ -1132,7 +1133,7 @@ const delSem = id => confirm('Удалить семинар?') && safe(() => fb.
 // ---------- Статьи (команда) ----------
 function artsTeamV() {
   return `<div class="card"><h3>Опубликовать статью</h3>
-    <p class="mini muted">Статья сразу появится на сайте в разделе «Семинары и статьи» → «Статьи». Абзацы разделяйте пустой строкой. Подзаголовок — строка, начинающаяся с «## ». Цитата (аят, хадис) — строка, начинающаяся с «> ».</p>
+    <p class="mini muted">Статья сразу появится на сайте в разделе «Статьи». Абзацы разделяйте пустой строкой. Подзаголовок — строка, начинающаяся с «## ». Цитата (аят, хадис) — строка, начинающаяся с «> ».</p>
     <label>Заголовок</label><input id="a_title" maxlength="150">
     <label>Текст</label><textarea id="a_body" maxlength="40000" style="min-height:260px"></textarea>
     <div class="row" style="margin-top:12px"><button class="btn" onclick="A.addArt()">Опубликовать</button></div></div>` +
@@ -1292,7 +1293,7 @@ function setupNotice() {
 window.go = go;
 window.A = {
   go, setLang, logout, apply, copyText, doLogin, forgot, doSignup, su: setSu, startReg, reg: setReg, pick, prevStep, nextStep, submitReg,
-  answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semTab: k => { semTab = k; semDet = null; render(); }, semDet: id => { semDet = id; render(); }, openArt: id => { artId = id; semTab = 'art'; go('art'); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
+  answer, cabTab: t => { cabTab = t; render(); }, semOpen: id => { semOpen = id; render(); }, semTab: k => { semTab = k; semDet = null; render(); }, semDet: id => { semDet = id; render(); }, openArt: id => { artId = id; go('art'); }, semSignup, bookFilter: k => { bookFilter = k; render(); },
   tab: k => { tab = k; openId = null; render(); }, filter: s => { filter = s; render(); }, open: id => id ? openCand(id) : (openId = null, render()),
   refT: refToggle, refsOpen: v => { refsOpen = v; }, photo: uploadPhoto, eduSet, eduAdd, eduDel, langPick, a2hsClose, a2hsInstall, phone: setPhone, bSet, bDay, bEdit: () => { reg.bOpen = true; render(); }, country: pickCountry, nat: i => { reg.nPick = i; if (i != null) unmiss('nation'); render(); }, lang: toggleLang, langsOpen: v => { langsOpen = v; }, bCountry: c => { if (c) unmiss('bCountry'); if (c !== reg.bcCode) reg.bRegion = ''; reg.bcCode = c || null; render(); }, matchAll: v => { matchShowAll = v; render(); }, matchOpen: (id) => { tab = 'cands'; openCand(id); }, matchPair: (m, f) => { pairDraft = { m, f }; tab = 'pairs'; openId = null; render(); window.scrollTo(0, 0); },
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
