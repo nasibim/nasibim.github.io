@@ -252,3 +252,8 @@ textarea{min-height:80px;resize:vertical}
 .note-box{max-width:640px;margin:0 auto;display:flex;gap:14px;align-items:flex-start;background:linear-gradient(135deg,#fbf1df,#f6e6cc);border:1.5px solid var(--gold,#b08d57);border-radius:16px;padding:18px 20px;box-shadow:0 6px 18px rgba(139,94,60,.12)}
 .note-box p{margin:0 0 8px;line-height:1.6}.note-box p:last-child{margin:0}
 .note-ic{flex:none;width:30px;height:30px;border-radius:50%;background:var(--gold,#b08d57);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:17px;margin-top:2px}
+/* Свайп влево для удаления анкеты */
+.sw{position:relative;overflow:hidden;border-top:1px solid var(--line)}
+.sw:first-child{border-top:0}
+.sw .item{border-top:0!important;background:var(--card,#fffdf9);position:relative;z-index:1;transition:transform .25s ease;touch-action:pan-y}
+.sw-del{position:absolute;right:0;top:0;bottom:0;width:96px;border:0;background:#c0392b;color:#fff;font-weight:600;font-size:14px;cursor:pointer}

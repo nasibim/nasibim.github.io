@@ -6,7 +6,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import {
   getFirestore, doc, collection, getDoc, setDoc, updateDoc, addDoc, deleteDoc,
-  onSnapshot, query, where, serverTimestamp, writeBatch
+  onSnapshot, query, where, serverTimestamp, writeBatch, getDocs
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 let app, auth, db, cfg;
@@ -73,6 +73,7 @@ export async function batch(ops) {
 }
 
 // Подписки: возвращают функцию отписки
+export const listCol = async (path) => (await getDocs(col(path))).docs.map(withId);
 export const watchDoc = (path, cb, onErr) =>
   onSnapshot(ref(path), s => cb(s.exists() ? withId(s) : null), e => onErr && onErr(e));
 export const watchCol = (path, cb, onErr, whereField, whereVal) => {

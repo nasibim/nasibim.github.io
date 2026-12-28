@@ -50,13 +50,14 @@ service cloud.firestore {
         && request.resource.data.get('contact', '').size() <= 30;
 
       allow update: if isTeam();
-      // Админ может удалить пустой аккаунт кандидата, когда переводит человека в команду
-      allow delete: if isAdmin() && resource.data.status == 'draft';
+      // Админ может удалить анкету кандидата (свайп влево в списке)
+      allow delete: if isAdmin();
 
       // Заметки команды о кандидате — кандидат их не видит
       match /notes/{noteId} {
         allow read, create: if isTeam();
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if isAdmin();
       }
       // Фото кандидата (2 штуки: в полный рост и лицо). Видят сам кандидат, админ и члены команды того же пола.
       match /photos/{pid} {
@@ -66,7 +67,7 @@ service cloud.firestore {
         allow create, update: if isMe(uid) && pid in ['full', 'face']
           && request.resource.data.keys().hasOnly(['data', 'at'])
           && request.resource.data.data is string && request.resource.data.data.size() < 900000;
-        allow delete: if isMe(uid);
+        allow delete: if isMe(uid) || isAdmin();
       }
     }
 

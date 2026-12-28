@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261227v';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227v';
-import { I } from './i18n.js?v=20261227v';
+import * as fb from './fb.js?v=20261228a';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261228a';
+import { I } from './i18n.js?v=20261228a';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -827,11 +827,57 @@ function candsTV() {
       <div class="stat"><b>${cnt('new')}</b><span>новые</span></div><div class="stat"><b>${cnt('check')}</b><span>на проверке</span></div>
       <div class="stat"><b>${cnt('ok')}</b><span>одобрены</span></div><div class="stat"><b>${cnt('pause')}</b><span>в паре</span></div></div>
     <div class="tabs">${['all', 'new', 'check', 'ok', 'pause', 'no'].map(s => `<button class="tab ${filter === s ? 'on' : ''}" onclick="A.filter('${s}')">${s === 'all' ? 'Все' : ST_RU[s]}</button>`).join('')}</div>
-    <div class="card list">${shown.length ? shown.map(c => `<div class="item" onclick="A.open('${c.id}')">
+    ${S.me.admin && shown.length ? '<p class="mini muted" style="margin:0 4px 6px">Чтобы удалить анкету, проведите по ней влево.</p>' : ''}
+    <div class="card list">${shown.length ? shown.map(c => `${S.me.admin ? `<div class="sw"><button class="sw-del" onclick="A.delCand('${c.id}')">Удалить</button>` : ''}<div class="item${S.me.admin ? ' sw-fg' : ''}" onclick="A.open('${c.id}')">
       <div><b>${esc(c.name)} ${esc(sur(c))}, ${esc(c.age)}</b> <span class="mini muted">${c.g === 'm' ? 'брат' : 'сестра'}</span>${canFull(c) ? '' : ' <span class="mini muted">· кратко</span>'}
-      <div class="mini muted">${esc(c.city)}, ${esc(c.country)} · от ${esc(refName(c) || '—')} · ${fmtDate(c.submittedAt || c.createdAt)}</div></div><span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span></div>`).join('') : '<p class="muted">Пусто</p>'}</div>
+      <div class="mini muted">${esc(c.city)}, ${esc(c.country)} · от ${esc(refName(c) || '—')} · ${fmtDate(c.submittedAt || c.createdAt)}</div></div><span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span></div>${S.me.admin ? '</div>' : ''}`).join('') : '<p class="muted">Пусто</p>'}</div>
     ${drafts ? `<p class="mini muted">Ещё ${drafts} чел. зарегистрировались, но пока не заполнили анкету.</p>` : ''}`;
 }
+// ---------- Удаление анкеты (только админ) ----------
+async function delCand(id) {
+  const c = S.cands.find(x => x.id === id); if (!c || !S.me.admin) return;
+  if (!confirm(`Удалить анкету «${c.name} ${c.surname || ''}»?\n\nАнкета, фото, заметки команды и все пары с этим кандидатом будут удалены. Это нельзя отменить.`)) { swClose(); return; }
+  let ok = false;
+  try { ok = await safe(async () => {
+    const [notes] = await Promise.all([fb.listCol(`candidates/${id}/notes`)]);
+    const ops = [...notes.map(n => ({ op: 'delete', path: `candidates/${id}/notes/${n.id}` })),
+      ...['full', 'face'].map(k => ({ op: 'delete', path: `candidates/${id}/photos/${k}` })),
+      ...S.pairs.filter(p => p.m === id || p.f === id).flatMap(p => [{ op: 'delete', path: 'pairs/' + p.id }, { op: 'delete', path: 'pairContacts/' + p.id }]),
+      { op: 'delete', path: 'candidates/' + id }];
+    await fb.batch(ops);
+    return true;
+  }, 'Не удалось удалить анкету'); } catch (e) { swClose(); }
+  if (ok) { delete S.photos[id]; if (openId === id) openId = null; toast('Анкета удалена'); render(); }
+}
+// Свайп влево по строке списка открывает кнопку «Удалить»
+const SW_W = 96;
+let sw = null, swBlockClick = false;
+function swClose(except) { document.querySelectorAll('.sw-fg.open').forEach(el => { if (el !== except) { el.classList.remove('open'); el.style.transform = ''; } }); }
+document.addEventListener('touchstart', e => {
+  const fg = e.target.closest && e.target.closest('.sw-fg'); if (!fg) { if (!e.target.closest || !e.target.closest('.sw-del')) swClose(); return; }
+  sw = { fg, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, base: fg.classList.contains('open') ? -SW_W : 0, dir: null };
+  fg.style.transition = 'none';
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!sw) return;
+  const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+  if (!sw.dir && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) sw.dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+  if (sw.dir !== 'h') return;
+  sw.dx = dx; const x = Math.max(-SW_W - 20, Math.min(0, sw.base + dx));
+  sw.fg.style.transform = `translateX(${x}px)`;
+}, { passive: true });
+document.addEventListener('touchend', () => {
+  if (!sw) return; const { fg, dir, dx, base } = sw; sw = null; fg.style.transition = '';
+  if (dir !== 'h') return;
+  swBlockClick = true; setTimeout(() => swBlockClick = false, 350);
+  const open = base + dx < -SW_W / 2;
+  swClose(fg); fg.classList.toggle('open', open); fg.style.transform = open ? `translateX(-${SW_W}px)` : '';
+});
+document.addEventListener('click', e => {
+  if (swBlockClick && e.target.closest && e.target.closest('.sw-fg')) { e.stopPropagation(); e.preventDefault(); return; }
+  const fg = e.target.closest && e.target.closest('.sw-fg.open');
+  if (fg) { e.stopPropagation(); e.preventDefault(); swClose(); }
+}, true);
 function openCand(id) {
   openId = id; if (noteUnsub) noteUnsub();
   noteUnsub = fb.watchCol(`candidates/${id}/notes`, d => { S.notes[id] = d.sort((a, b) => (ts(a.at) || 0) - (ts(b.at) || 0)); softRender(); }, e => console.error(e));
@@ -860,7 +906,7 @@ function candV(c) {
       ${row('Пол', c.g === 'm' ? 'Брат' : 'Сестра')}${row('Где живёт', [...new Set([c.city, (c.form || {}).region, c.country].filter(Boolean))].join(', '))}${full ? row('Телефон', c.contact) + row('Email', c.email) : ''}
       ${row('Образование', full ? c.edu : f.eduLevel)}${row('Работа', full ? c.work : f.workSt)}${row('Положение', c.marital)}${row('Практика', c.practice)}${row('О себе', c.about)}${row('Ищет', c.want)}
       ${(c.ans || []).filter(a => full || !HIDE_ANS.includes(a.k)).map(a => row(a.k, a.v)).join('')}${row('Анкета подана', fmtDate(c.submittedAt))}
-    </dl>${lim}</div>
+    </dl>${lim}${S.me.admin ? `<div class="row" style="margin-top:12px"><button class="btn small ghost" style="color:#b3261e;border-color:#e6b7b2" onclick="A.delCand('${c.id}')">Удалить анкету</button></div>` : ''}</div>
   ${(() => { const ph = full ? (S.photos[c.id] || {}) : {}; return (ph.full || ph.face) ? `<div class="card"><h3>Фото</h3><div class="ph-team">${['full', 'face'].filter(k => ph[k]).map(k => `<a href="${ph[k]}" target="_blank"><img src="${ph[k]}" alt=""></a>`).join('')}</div></div>` : ''; })()}
   <div class="card"><h3>Рекомендатель</h3>
     ${refLines.length ? refLines.map(l => `<p style="margin:0 0 8px">${l}</p>`).join('') : '<p class="muted">—</p>'}
@@ -1298,7 +1344,7 @@ window.A = {
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
-  addMember, removeMember, setTeamG, addArt, delArt
+  addMember, removeMember, setTeamG, addArt, delArt, delCand
 };
 // ---------- «Добавить на главный экран» ----------
 let installEvt = null;
