@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261227q';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227q';
-import { I } from './i18n.js?v=20261227q';
+import * as fb from './fb.js?v=20261227r';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227r';
+import { I } from './i18n.js?v=20261227r';
 
 // ================= Язык =================
 let LANG = 'ru';
