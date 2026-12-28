@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261227l';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227l';
-import { I } from './i18n.js?v=20261227l';
+import * as fb from './fb.js?v=20261227m';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261227m';
+import { I } from './i18n.js?v=20261227m';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -381,7 +381,7 @@ const M = k => miss.has(k) ? ' miss' : '';
 const fld = (k, html) => `<div class="fld${M(k)}">${html}</div>`;
 function missingFor(st) {
   const r = reg, m = [], need = (ok, k) => { if (!ok) m.push(k); };
-  if (st === 1) { need((r.refs || []).length, 'ref'); if ((r.refs || []).includes('other')) { need((r.refName || '').trim(), 'refName'); need(r.refPhone, 'refPhone'); } }
+  if (st === 1) { need((r.refs || []).length, 'ref'); if ((r.refs || []).includes('other')) { need((r.refName || '').trim(), 'refName'); } }
   if (st === 2) {
     need(r.birth, 'birth'); need(r.height, 'height'); need(r.weight, 'weight'); need(r.contact, 'contact'); need(r.bcCode, 'bCountry');
     if (r.bcCode in CODE_IDX) need(r.bRegion, 'bRegion');
@@ -539,9 +539,11 @@ function refV() {
   return `<div class="fld${M('ref')}"><label>${T('ref')}${star}</label><p class="mini muted" style="margin:0 0 6px">${T('refHint')}</p>
     <details class="msel" ${refsOpen ? 'open' : ''} ontoggle="A.refsOpen(this.open)"><summary>${label}</summary>
     <div class="msel-list">${opts.map(([id, n]) => `<label class="msel-item"><input type="checkbox" ${chosen.includes(id) ? 'checked' : ''} onchange="A.refT('${id}')"> ${esc(n)}</label>`).join('')}</div></details></div>
-    ${chosen.includes('other') ? `<div class="grid2">${inp('refName', T('refName'), 'text', '', true, 80)}${phoneInp('refPhone', T('refPhone'))}</div>` : ''}`;
+    ${chosen.includes('other') ? `<div class="grid2">${inp('refName', T('refName'), 'text', '', true, 80)}${phoneInp('refPhone', T('refPhone') + ` <span class="mini muted">(${T('optional')})</span>`, false)}</div>` : ''}`;
 }
-function refToggle(id) { const c = reg.refs || []; reg.refs = c.includes(id) ? c.filter(x => x !== id) : [...c, id]; unmiss('ref'); refsOpen = true; render(); }
+function refToggle(id) { const c = reg.refs || [];
+  // «Узнал от другого человека» исключает выбор из списка, и наоборот
+  reg.refs = c.includes(id) ? c.filter(x => x !== id) : id === 'other' ? ['other'] : [...c.filter(x => x !== 'other'), id]; unmiss('ref'); refsOpen = true; render(); }
 // ---------- Фото: 2 штуки, сжимаются в браузере и хранятся в Firestore ----------
 let photoPrev = {}, photoBusy = {};
 function photosV() {
