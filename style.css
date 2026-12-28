@@ -244,3 +244,4 @@ textarea{min-height:80px;resize:vertical}
 .diff-box{max-width:640px;margin:0 auto;background:#fff;border:1px solid var(--line,#eadfce);border-radius:16px;padding:20px 22px;text-align:center}
 .diff-box p{margin:8px 0 0;line-height:1.65;text-align:left}
 .diff-star{color:var(--gold,#b08d57)}
+.diff-motto{text-align:center!important;font-style:italic;font-weight:600;color:var(--gold,#b08d57);margin-top:14px!important}
