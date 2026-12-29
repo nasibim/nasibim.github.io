@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261229b';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261229b';
-import { I } from './i18n.js?v=20261229b';
+import * as fb from './fb.js?v=20261229c';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261229c';
+import { I } from './i18n.js?v=20261229c';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -99,7 +99,7 @@ function go(v) { view = v; openId = null; if (noteUnsub) { noteUnsub(); noteUnsu
 function setLang(l) { LANG = l; try { localStorage.setItem('nasibim_lang', l); } catch (e) {} if (view === 'reg') localizeReg(); render(); }
 // Ответы с вариантами хранятся текстом на языке сайта. При смене языка переводим их,
 // чтобы выбранные варианты не терялись и не смешивались языки.
-const OPT_FIELDS = { langs: 'langsO', move: 'moveO', interNat: 'interNatO', eduLevel: 'edu', workSt: 'work', kids: 'yesno', prayer: 'prayerO', quran: 'quranO', hijab: 'hijabO', sohbet: 'sohbetO', mosque: 'mosqueO', sapat: 'sapatO', commYes: 'commO', smoke: 'smokeO', pPrev: 'pPrevO', when: 'whenO', pHijab: 'pHijabO', wifeWork: 'wifeWorkO', workAfter: 'workAfterO' };
+const OPT_FIELDS = { langs: 'langsO', move: 'moveO', interNat: 'interNatO', eduLevel: 'edu', workSt: 'work', kids: 'yesno', prayer: 'prayerO', quran: 'quranO', hijab: 'hijabO', sohbet: 'sohbetO', mosque: 'mosqueO', sapat: 'sapatO', sapatDone: 'sapatDoneO', commYes: 'commO', smoke: 'smokeO', pPrev: 'pPrevO', when: 'whenO', pHijab: 'pHijabO', wifeWork: 'wifeWorkO', workAfter: 'workAfterO' };
 function localizeReg() {
   const tr = (key, v) => { const i = optIdx(key, v); return i >= 0 ? T(key)[i] : v; };
   for (const [f, key] of Object.entries(OPT_FIELDS)) {
@@ -443,7 +443,7 @@ function missingFor(st) {
     need(r.interNat, 'interNat');
   }
   if (st === 3) {
-    need(r.eduLevel, 'eduLevel'); need(r.sapat, 'sapat'); if ([0, 1].includes(optIdx('sapatO', r.sapat))) need(r.sapatName, 'sapatName'); need((r.school || '').trim(), 'school'); need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt'); if ([0, 2, 3].includes(optIdx('work', r.workSt))) { need((r.workPlace || '').trim(), 'workPlace'); need((r.job || '').trim(), 'job'); }
+    need(r.eduLevel, 'eduLevel'); need(r.sapat, 'sapat'); const sp = optIdx('sapatO', r.sapat) === 0; if (sp) { need(r.sapatName, 'sapatName'); need(r.sapatDone, 'sapatDone'); } const lyc = sp && optIdx('sapatDoneO', r.sapatDone) === 0; if (!sp || (r.sapatDone && !lyc)) need((r.school || '').trim(), 'school'); if (!sp || r.sapatDone) need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt'); if ([0, 2, 3].includes(optIdx('work', r.workSt))) { need((r.workPlace || '').trim(), 'workPlace'); need((r.job || '').trim(), 'job'); }
     (r.eduList || []).forEach((e, i) => need(e.type && (e.name || '').trim() && (e.major || '').trim() && e.from && (e.now || e.to), 'edu' + i));
   }
   if (st === 4) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); need((r.freeTime || '').trim(), 'freeTime'); if (r.g === 'm') need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); need(r.ph_full, 'ph_full'); need(r.ph_face, 'ph_face'); }
@@ -501,10 +501,12 @@ function regV() {
     ${(reg.langs || []).some(x => optIdx('langsO', x) === LANG_OTHER) ? inp('langsOther', T('langsOther'), 'text', '', true, 120) : ''}
     ${C('interNat', 'interNatO', false, 'interNat', true)}`;
   }
+  const sapYes = optIdx('sapatO', reg.sapat) === 0, lycDone = sapYes && optIdx('sapatDoneO', reg.sapatDone) === 0;
   if (s === 3) body = `${C('eduLevel', 'edu', false, 'eduLevel', true)}
     ${C('sapat', 'sapatO', false, 'sapatQ', true)}
-    ${[0, 1].includes(optIdx('sapatO', reg.sapat)) ? fld('sapatName', `<label>${T('sapatWhich')} <span style="color:var(--red)">*</span></label><select onchange="A.reg('sapatName',this.value,1)"><option value="">${T('choose')}</option>${(reg.g === 'm' ? SAPAT_M : SAPAT_F).map(x => `<option ${reg.sapatName === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`) : ''}
-    <div class="grid2">${inp('school', T('schoolT'), 'text', '', true, 100)}${inp('schoolYear', T('schoolY'), 'number', '2015', true, 4)}</div>
+    ${sapYes ? fld('sapatName', `<label>${T('sapatWhich')} <span style="color:var(--red)">*</span></label><select onchange="A.reg('sapatName',this.value,1)"><option value="">${T('choose')}</option>${(reg.g === 'm' ? SAPAT_M : SAPAT_F).map(x => `<option ${reg.sapatName === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`) : ''}
+    ${sapYes ? C('sapatDone', 'sapatDoneO', false, 'sapatDoneQ', true) : ''}
+    ${!sapYes ? `<div class="grid2">${inp('school', T('schoolT'), 'text', '', true, 100)}${inp('schoolYear', T('schoolY'), 'number', '2015', true, 4)}</div>` : lycDone ? inp('schoolYear', T('lycY'), 'number', '2015', true, 4) : reg.sapatDone ? `<div class="grid2">${inp('school', T('schoolDoneT'), 'text', '', true, 100)}${inp('schoolYear', T('schoolY'), 'number', '2015', true, 4)}</div>` : ''}
     ${eduListV()}
     ${C('workSt', 'work', false, 'workSt', true)}
     ${[0, 2, 3].includes(optIdx('work', reg.workSt)) ? `<div class="grid2">${inp('workPlace', T('workPlace'), 'text', '', true, 100)}${inp('job', T('jobT'), 'text', '', true, 80)}</div>` : ''}`;
@@ -724,7 +726,7 @@ async function submitReg() {
   r.agreedAt = new Date().toISOString();
   const j = a => (a || []).join(', ');
   const ans = [
-    ['Согласие с условиями', r.agreedAt ? 'Да, ' + r.agreedAt.slice(0, 10).split('-').reverse().join('.') : ''], ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', [r.bRegion, r.bCountry].filter(Boolean).join(', ')], ['Где живёт (регион)', r.region], ['Переезд', r.move], ['Лицей «Сапат»', [0, 1].includes(optIdx('sapatO', r.sapat)) ? r.sapatName + ' (' + r.sapat + ')' : r.sapat], ['Школа', [r.school, r.schoolYear].filter(Boolean).join(', ')],
+    ['Согласие с условиями', r.agreedAt ? 'Да, ' + r.agreedAt.slice(0, 10).split('-').reverse().join('.') : ''], ['Дата рождения', r.birth ? r.birth.split('-').reverse().join('.') : ''], ['Страна рождения', [r.bRegion, r.bCountry].filter(Boolean).join(', ')], ['Где живёт (регион)', r.region], ['Переезд', r.move], ['Лицей «Сапат»', optIdx('sapatO', r.sapat) === 0 ? r.sapatName + (optIdx('sapatDoneO', r.sapatDone) === 0 ? ' (закончил(а)' + (r.schoolYear ? ', ' + r.schoolYear : '') + ')' : ' (учился(ась), не закончил(а))') : r.sapat], ['Школа', optIdx('sapatO', r.sapat) === 0 && optIdx('sapatDoneO', r.sapatDone) === 0 ? '' : [r.school, r.schoolYear].filter(Boolean).join(', ')],
     ['Учёба после школы', (r.eduList || []).map(eduLine).join('; ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Вес', r.weight ? r.weight + ' кг' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Намаз в мечети', r.g === 'm' ? r.mosque : ''], ['Сохбет / талим, лекции, книги', r.sohbet], ['Джамаат / община', r.community || r.commYes],
