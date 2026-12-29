@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261228c';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261228c';
-import { I } from './i18n.js?v=20261228c';
+import * as fb from './fb.js?v=20261229a';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261229a';
+import { I } from './i18n.js?v=20261229a';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -821,23 +821,32 @@ const HIDE_ANS = ['Дата рождения', 'Школа', 'Учёба пос�
 let gFilter = 'f';
 function candsTV() {
   const teamIds = new Set(S.team.map(t => t.id));
-  const all = S.cands.filter(c => c.status !== 'draft' && !teamIds.has(c.id)).sort(byNewest);
+  const all0 = S.cands.filter(c => c.status !== 'draft' && !teamIds.has(c.id)).sort(byNewest);
+  const hid = filter === 'hidden' && S.me.admin;
+  const all = all0.filter(c => hid ? c.hidden : !c.hidden);
   if (openId) { const c = S.cands.find(x => x.id === openId); if (c) return candV(c); openId = null; }
   const gAll = all.filter(c => c.g === gFilter);
   const cnt = s => gAll.filter(c => c.status === s).length;
-  const shown = gAll.filter(c => filter === 'all' || c.status === filter);
+  const shown = gAll.filter(c => hid || filter === 'all' || c.status === filter);
+  const nHid = all0.filter(c => c.hidden && c.g === gFilter).length;
   const gn = g => all.filter(c => c.g === g).length;
   const drafts = S.cands.filter(c => c.status === 'draft' && !teamIds.has(c.id)).length;
   return `<div class="gseg">${[['f', 'Женщины'], ['m', 'Мужчины']].map(([g, l]) => `<button class="${gFilter === g ? 'on' : ''}" onclick="A.gFilter('${g}')">${l} <span>${gn(g)}</span></button>`).join('')}</div>
     <div class="row stats">
       <div class="stat"><b>${cnt('new')}</b><span>новые</span></div><div class="stat"><b>${cnt('check')}</b><span>на проверке</span></div>
       <div class="stat"><b>${cnt('ok')}</b><span>одобрены</span></div><div class="stat"><b>${cnt('pause')}</b><span>в паре</span></div></div>
-    <div class="tabs">${['all', 'new', 'check', 'ok', 'pause', 'no'].map(s => `<button class="tab ${filter === s ? 'on' : ''}" onclick="A.filter('${s}')">${s === 'all' ? 'Все' : ST_RU[s]}</button>`).join('')}</div>
-    ${S.me.admin && shown.length ? '<p class="mini muted" style="margin:0 4px 6px">Чтобы удалить анкету, проведите по ней влево.</p>' : ''}
-    <div class="card list">${shown.length ? shown.map(c => `${S.me.admin ? `<div class="sw"><button class="sw-del" onclick="A.delCand('${c.id}')">Удалить</button>` : ''}<div class="item${S.me.admin ? ' sw-fg' : ''}" onclick="A.open('${c.id}')">
+    <div class="tabs">${['all', 'new', 'check', 'ok', 'pause', 'no'].map(s => `<button class="tab ${filter === s ? 'on' : ''}" onclick="A.filter('${s}')">${s === 'all' ? 'Все' : ST_RU[s]}</button>`).join('')}${S.me.admin ? `<button class="tab ${hid ? 'on' : ''}" onclick="A.filter('hidden')">🙈 Скрытые${nHid ? ' (' + nHid + ')' : ''}</button>` : ''}</div>
+    ${S.me.admin && shown.length ? `<p class="mini muted" style="margin:0 4px 6px">${hid ? 'Скрытые анкеты не видны ни вам, ни команде в общем списке и подборе. Чтобы вернуть анкету, проведите по ней влево.' : 'Чтобы скрыть анкету, проведите по ней влево. Скрытые можно вернуть во вкладке «Скрытые».'}</p>` : ''}
+    <div class="card list">${shown.length ? shown.map(c => `${S.me.admin ? `<div class="sw"><button class="sw-del${hid ? ' sw-ret' : ''}" onclick="A.hideCand('${c.id}', ${!hid})">${hid ? 'Вернуть' : 'Скрыть'}</button>` : ''}<div class="item${S.me.admin ? ' sw-fg' : ''}" onclick="A.open('${c.id}')">
       <div><b>${esc(c.name)} ${esc(sur(c))}, ${esc(c.age)}</b> <span class="mini muted">${c.g === 'm' ? 'брат' : 'сестра'}</span>${canFull(c) ? '' : ' <span class="mini muted">· кратко</span>'}
       <div class="mini muted">${esc(c.city)}, ${esc(c.country)} · от ${esc(refName(c) || '—')} · ${fmtDate(c.submittedAt || c.createdAt)}</div></div><span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span></div>${S.me.admin ? '</div>' : ''}`).join('') : '<p class="muted">Пусто</p>'}</div>
     ${drafts ? `<p class="mini muted">Ещё ${drafts} чел. зарегистрировались, но пока не заполнили анкету.</p>` : ''}`;
+}
+// ---------- Скрыть / вернуть анкету (только админ) ----------
+async function hideCand(id, on) {
+  if (!S.me.admin) return;
+  try { await safe(() => fb.update('candidates/' + id, { hidden: !!on }), 'Не удалось сохранить'); toast(on ? 'Анкета скрыта' : 'Анкета возвращена'); }
+  catch (e) { swClose(); }
 }
 // ---------- Удаление анкеты (только админ) ----------
 async function delCand(id) {
@@ -912,7 +921,7 @@ function candV(c) {
       ${row('Пол', c.g === 'm' ? 'Брат' : 'Сестра')}${row('Где живёт', [...new Set([c.city, (c.form || {}).region, c.country].filter(Boolean))].join(', '))}${full ? row('Телефон', c.contact) + row('Email', c.email) : ''}
       ${row('Образование', full ? c.edu : f.eduLevel)}${row('Работа', full ? c.work : f.workSt)}${row('Положение', c.marital)}${row('Практика', c.practice)}${row('О себе', c.about)}${row('Ищет', c.want)}
       ${(c.ans || []).filter(a => full || !HIDE_ANS.includes(a.k)).map(a => row(a.k, a.v)).join('')}${row('Анкета подана', fmtDate(c.submittedAt))}
-    </dl>${lim}${S.me.admin ? `<div class="row" style="margin-top:12px"><button class="btn small ghost" style="color:#b3261e;border-color:#e6b7b2" onclick="A.delCand('${c.id}')">Удалить анкету</button></div>` : ''}</div>
+    </dl>${lim}${S.me.admin ? `<div class="row" style="margin-top:12px">${c.hidden ? `<span class="pill">🙈 скрыта</span><button class="btn small" onclick="A.hideCand('${c.id}', false)">Вернуть анкету</button><button class="btn small ghost" style="color:#b3261e;border-color:#e6b7b2" onclick="A.delCand('${c.id}')">Удалить навсегда</button>` : `<button class="btn small ghost" onclick="A.hideCand('${c.id}', true)">🙈 Скрыть анкету</button>`}</div>` : ''}</div>
   ${(() => { const ph = full ? (S.photos[c.id] || {}) : {}; return (ph.full || ph.face) ? `<div class="card"><h3>Фото</h3><div class="ph-team">${['full', 'face'].filter(k => ph[k]).map(k => `<a href="${ph[k]}" target="_blank"><img src="${ph[k]}" alt=""></a>`).join('')}</div></div>` : ''; })()}
   <div class="card"><h3>Рекомендатель</h3>
     ${refLines.length ? refLines.map(l => `<p style="margin:0 0 8px">${l}</p>`).join('') : '<p class="muted">—</p>'}
@@ -1026,7 +1035,7 @@ function scorePair(m, f) {
 let matchShowAll = false;
 function matchV() {
   const teamIds = new Set(S.team.map(t => t.id));
-  const pool = S.cands.filter(c => MATCH_ST.includes(c.status) && !teamIds.has(c.id));
+  const pool = S.cands.filter(c => MATCH_ST.includes(c.status) && !teamIds.has(c.id) && !c.hidden);
   const men = pool.filter(c => c.g === 'm'), women = pool.filter(c => c.g === 'f');
   const paired = new Set(S.pairs.map(p => p.m + '|' + p.f));
   const res = [];
@@ -1049,7 +1058,7 @@ function matchV() {
 }
 
 function pairsV() {
-  const okM = S.cands.filter(c => c.g === 'm' && c.status === 'ok'), okF = S.cands.filter(c => c.g === 'f' && c.status === 'ok');
+  const okM = S.cands.filter(c => c.g === 'm' && c.status === 'ok' && !c.hidden), okF = S.cands.filter(c => c.g === 'f' && c.status === 'ok' && !c.hidden);
   const opt = (arr, k) => `<option value="">— выбрать —</option>` + arr.map(c => `<option value="${c.id}" ${pairDraft[k] === c.id ? 'selected' : ''}>${esc(c.name)} ${esc(sur(c))}, ${esc(c.age)} · ${esc(c.city)}</option>`).join('');
   const preview = id => { const c = S.cands.find(x => x.id === id); return c ? `<div class="mini muted" style="margin-top:6px">${esc(c.edu)} · ${esc(c.work)}<br>${esc(c.practice)}<br><i>Ищет:</i> ${esc(c.want)}</div>` : ''; };
   return `<div class="card"><h3>Предложить пару</h3>
@@ -1359,7 +1368,7 @@ window.A = {
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
-  addMember, removeMember, setTeamG, addArt, delArt, delCand
+  addMember, removeMember, setTeamG, addArt, delArt, delCand, hideCand
 };
 // ---------- «Добавить на главный экран» ----------
 let installEvt = null;

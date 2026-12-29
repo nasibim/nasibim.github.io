@@ -262,3 +262,4 @@ textarea{min-height:80px;resize:vertical}
 .gseg button.on{background:var(--brown);color:#fff;box-shadow:0 3px 10px rgba(139,94,60,.25)}
 .gseg button span{display:inline-block;min-width:22px;padding:1px 7px;margin-left:4px;border-radius:10px;background:rgba(0,0,0,.08);font-size:13px}
 .gseg button.on span{background:rgba(255,255,255,.25)}
+.sw-del{background:#8a7a6a}.sw-del.sw-ret{background:#5b8a5a}
