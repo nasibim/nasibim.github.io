@@ -49,6 +49,10 @@ service cloud.firestore {
         && request.resource.data.get('want', '').size() <= 2000
         && request.resource.data.get('contact', '').size() <= 30;
 
+      // Кандидат может только попросить удалить анкету (или отменить просьбу) — удаляет админ
+      allow update: if isMe(uid) && changed().hasOnly(['delReq'])
+        && (request.resource.data.delReq == null || request.resource.data.delReq.reason.size() <= 1000);
+
       allow update: if isTeam();
       // Админ может удалить анкету кандидата (свайп влево в списке)
       allow delete: if isAdmin();

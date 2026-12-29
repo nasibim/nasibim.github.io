@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261229a';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261229a';
-import { I } from './i18n.js?v=20261229a';
+import * as fb from './fb.js?v=20261229b';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261229b';
+import { I } from './i18n.js?v=20261229b';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -329,8 +329,26 @@ function cabApp(c) {
     <dt>${T('city')}</dt><dd>${esc(c.city)}, ${esc(c.country)}</dd>
     ${c.edu ? `<dt>${T('eduLevel')}</dt><dd>${esc(c.edu)}</dd>` : ''}${c.work ? `<dt>${T('job')}</dt><dd>${esc(c.work)}</dd>` : ''}
     <dt>${T('refBy')}</dt><dd>${esc(refName(c))}</dd></dl>
-    <p class="mini muted" style="margin:10px 0 0">${T('onlyTeam')}</p></div>`}`;
+    <p class="mini muted" style="margin:10px 0 0">${T('onlyTeam')}</p></div>
+  ${delReqV(c)}`}`;
 }
+// ---------- Запрос на удаление анкеты (кандидат → админ) ----------
+let delOpen = false;
+function delReqV(c) {
+  if (c.delReq) return `<div class="card"><h3>${T('delReqSentT')}</h3><p class="muted" style="margin:0 0 6px">${T('delReqSentP')}</p>
+    <p class="mini"><b>${T('delReason')}:</b> ${esc(c.delReq.reason || '')}</p>
+    <button class="btn small ghost" onclick="A.delReqCancel()">${T('delReqCancel')}</button></div>`;
+  if (!delOpen) return `<div class="center" style="margin:6px 0 14px"><button class="btn small ghost" style="color:#b3261e;border-color:#e6b7b2" onclick="A.delOpen(true)">${T('delApp')}</button></div>`;
+  return `<div class="card"><h3>${T('delApp')}</h3><p style="margin:0 0 8px">${T('delInfo')}</p>
+    <label>${T('delReason')} <span style="color:var(--red)">*</span></label><textarea id="del_reason" maxlength="1000" placeholder="${T('delReasonPh')}"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn small" onclick="A.delReqSend()">${T('delSend')}</button><button class="btn small ghost" onclick="A.delOpen(false)">${T('cancel')}</button></div></div>`;
+}
+async function delReqSend() {
+  const reason = ($('#del_reason').value || '').trim();
+  if (!reason) return toast(T('delNeedReason'));
+  try { await safe(() => fb.update('candidates/' + S.cand.id, { delReq: { reason, at: fb.now() } }), T('errSave')); delOpen = false; toast(T('delReqSentT')); } catch (e) {}
+}
+async function delReqCancel() { try { await safe(() => fb.update('candidates/' + S.cand.id, { delReq: null }), T('errSave')); } catch (e) {} }
 function cabMatch(c) {
   const ps = S.myPairs;
   if (!ps.length) return `<div class="card"><p class="muted" style="margin:0">${T('noMatch')}</p></div>`;
@@ -831,14 +849,15 @@ function candsTV() {
   const nHid = all0.filter(c => c.hidden && c.g === gFilter).length;
   const gn = g => all.filter(c => c.g === g).length;
   const drafts = S.cands.filter(c => c.status === 'draft' && !teamIds.has(c.id)).length;
-  return `<div class="gseg">${[['f', 'Женщины'], ['m', 'Мужчины']].map(([g, l]) => `<button class="${gFilter === g ? 'on' : ''}" onclick="A.gFilter('${g}')">${l} <span>${gn(g)}</span></button>`).join('')}</div>
+  const reqs = all0.filter(c => c.delReq);
+  return `${S.me.admin && reqs.length ? `<div class="card" style="border-color:#e6b7b2;background:#fdf3f1"><b>🗑 Просят удалить анкету (${reqs.length})</b>${reqs.map(c => `<div class="item" onclick="A.open('${c.id}')"><div><b>${esc(c.name)} ${esc(c.surname || '')}</b><div class="mini muted">${esc((c.delReq.reason || '').slice(0, 90))}</div></div><span class="mini">→</span></div>`).join('')}</div>` : ''}<div class="gseg">${[['f', 'Женщины'], ['m', 'Мужчины']].map(([g, l]) => `<button class="${gFilter === g ? 'on' : ''}" onclick="A.gFilter('${g}')">${l} <span>${gn(g)}</span></button>`).join('')}</div>
     <div class="row stats">
       <div class="stat"><b>${cnt('new')}</b><span>новые</span></div><div class="stat"><b>${cnt('check')}</b><span>на проверке</span></div>
       <div class="stat"><b>${cnt('ok')}</b><span>одобрены</span></div><div class="stat"><b>${cnt('pause')}</b><span>в паре</span></div></div>
     <div class="tabs">${['all', 'new', 'check', 'ok', 'pause', 'no'].map(s => `<button class="tab ${filter === s ? 'on' : ''}" onclick="A.filter('${s}')">${s === 'all' ? 'Все' : ST_RU[s]}</button>`).join('')}${S.me.admin ? `<button class="tab ${hid ? 'on' : ''}" onclick="A.filter('hidden')">🙈 Скрытые${nHid ? ' (' + nHid + ')' : ''}</button>` : ''}</div>
     ${S.me.admin && shown.length ? `<p class="mini muted" style="margin:0 4px 6px">${hid ? 'Скрытые анкеты не видны ни вам, ни команде в общем списке и подборе. Чтобы вернуть анкету, проведите по ней влево.' : 'Чтобы скрыть анкету, проведите по ней влево. Скрытые можно вернуть во вкладке «Скрытые».'}</p>` : ''}
     <div class="card list">${shown.length ? shown.map(c => `${S.me.admin ? `<div class="sw"><button class="sw-del${hid ? ' sw-ret' : ''}" onclick="A.hideCand('${c.id}', ${!hid})">${hid ? 'Вернуть' : 'Скрыть'}</button>` : ''}<div class="item${S.me.admin ? ' sw-fg' : ''}" onclick="A.open('${c.id}')">
-      <div><b>${esc(c.name)} ${esc(sur(c))}, ${esc(c.age)}</b> <span class="mini muted">${c.g === 'm' ? 'брат' : 'сестра'}</span>${canFull(c) ? '' : ' <span class="mini muted">· кратко</span>'}
+      <div><b>${esc(c.name)} ${esc(sur(c))}, ${esc(c.age)}</b> <span class="mini muted">${c.g === 'm' ? 'брат' : 'сестра'}</span>${canFull(c) ? '' : ' <span class="mini muted">· кратко</span>'}${c.delReq && S.me.admin ? ' <span class="mini" style="color:#b3261e">🗑 просит удалить</span>' : ''}
       <div class="mini muted">${esc(c.city)}, ${esc(c.country)} · от ${esc(refName(c) || '—')} · ${fmtDate(c.submittedAt || c.createdAt)}</div></div><span class="pill ${STC[c.status]}">${ST_RU[c.status]}</span></div>${S.me.admin ? '</div>' : ''}`).join('') : '<p class="muted">Пусто</p>'}</div>
     ${drafts ? `<p class="mini muted">Ещё ${drafts} чел. зарегистрировались, но пока не заполнили анкету.</p>` : ''}`;
 }
@@ -921,7 +940,7 @@ function candV(c) {
       ${row('Пол', c.g === 'm' ? 'Брат' : 'Сестра')}${row('Где живёт', [...new Set([c.city, (c.form || {}).region, c.country].filter(Boolean))].join(', '))}${full ? row('Телефон', c.contact) + row('Email', c.email) : ''}
       ${row('Образование', full ? c.edu : f.eduLevel)}${row('Работа', full ? c.work : f.workSt)}${row('Положение', c.marital)}${row('Практика', c.practice)}${row('О себе', c.about)}${row('Ищет', c.want)}
       ${(c.ans || []).filter(a => full || !HIDE_ANS.includes(a.k)).map(a => row(a.k, a.v)).join('')}${row('Анкета подана', fmtDate(c.submittedAt))}
-    </dl>${lim}${S.me.admin ? `<div class="row" style="margin-top:12px">${c.hidden ? `<span class="pill">🙈 скрыта</span><button class="btn small" onclick="A.hideCand('${c.id}', false)">Вернуть анкету</button><button class="btn small ghost" style="color:#b3261e;border-color:#e6b7b2" onclick="A.delCand('${c.id}')">Удалить навсегда</button>` : `<button class="btn small ghost" onclick="A.hideCand('${c.id}', true)">🙈 Скрыть анкету</button>`}</div>` : ''}</div>
+    </dl>${lim}${S.me.admin && c.delReq ? `<div class="card" style="margin:12px 0 0;border-color:#e6b7b2;background:#fdf3f1"><b>🗑 Кандидат просит удалить анкету</b> <span class="mini muted">${fmtDate(c.delReq.at)}</span><p style="margin:6px 0">Причина: ${esc(c.delReq.reason || '')}</p><button class="btn small" style="background:#b3261e" onclick="A.delCand('${c.id}')">Удалить навсегда</button></div>` : ''}${S.me.admin ? `<div class="row" style="margin-top:12px">${c.hidden ? `<span class="pill">🙈 скрыта</span><button class="btn small" onclick="A.hideCand('${c.id}', false)">Вернуть анкету</button><button class="btn small ghost" style="color:#b3261e;border-color:#e6b7b2" onclick="A.delCand('${c.id}')">Удалить навсегда</button>` : `<button class="btn small ghost" onclick="A.hideCand('${c.id}', true)">🙈 Скрыть анкету</button>`}</div>` : ''}</div>
   ${(() => { const ph = full ? (S.photos[c.id] || {}) : {}; return (ph.full || ph.face) ? `<div class="card"><h3>Фото</h3><div class="ph-team">${['full', 'face'].filter(k => ph[k]).map(k => `<a href="${ph[k]}" target="_blank"><img src="${ph[k]}" alt=""></a>`).join('')}</div></div>` : ''; })()}
   <div class="card"><h3>Рекомендатель</h3>
     ${refLines.length ? refLines.map(l => `<p style="margin:0 0 8px">${l}</p>`).join('') : '<p class="muted">—</p>'}
@@ -1368,7 +1387,7 @@ window.A = {
   setSt, addNote, pairDraft: (k, v) => { pairDraft[k] = v; render(); }, makePair, teamAsk, introduce, closePair,
   addRef, delRef, addPros, setPros, delPros, prosForm: v => { prosForm = v; render(); }, prosFilter: k => { prosFilter = k; render(); },
   addSem, delSem, addBook, delBook, setCover, seed,
-  addMember, removeMember, setTeamG, addArt, delArt, delCand, hideCand
+  addMember, removeMember, setTeamG, addArt, delArt, delCand, hideCand, delReqSend, delReqCancel, delOpen: v => { delOpen = v; render(); }
 };
 // ---------- «Добавить на главный экран» ----------
 let installEvt = null;
