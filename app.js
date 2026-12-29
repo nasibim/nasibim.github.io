@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261229c';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261229c';
-import { I } from './i18n.js?v=20261229c';
+import * as fb from './fb.js?v=20261229d';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261229d';
+import { I } from './i18n.js?v=20261229d';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -443,7 +443,7 @@ function missingFor(st) {
     need(r.interNat, 'interNat');
   }
   if (st === 3) {
-    need(r.eduLevel, 'eduLevel'); need(r.sapat, 'sapat'); const sp = optIdx('sapatO', r.sapat) === 0; if (sp) { need(r.sapatName, 'sapatName'); need(r.sapatDone, 'sapatDone'); } const lyc = sp && optIdx('sapatDoneO', r.sapatDone) === 0; if (!sp || (r.sapatDone && !lyc)) need((r.school || '').trim(), 'school'); if (!sp || r.sapatDone) need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt'); if ([0, 2, 3].includes(optIdx('work', r.workSt))) { need((r.workPlace || '').trim(), 'workPlace'); need((r.job || '').trim(), 'job'); }
+    need(r.eduLevel, 'eduLevel'); need(r.sapat, 'sapat'); const sp = optIdx('sapatO', r.sapat) === 0; if (sp) { need(r.sapatName, 'sapatName'); need(r.sapatDone, 'sapatDone'); } const lyc = sp && optIdx('sapatDoneO', r.sapatDone) === 0; if (!sp || (r.sapatDone && !lyc)) need((r.school || '').trim(), 'school'); if (!sp || r.sapatDone) need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt'); if ([0, 2, 3].includes(optIdx('work', r.workSt))) need((r.workPlace || '').trim(), 'workPlace');
     (r.eduList || []).forEach((e, i) => need(e.type && (e.name || '').trim() && (e.major || '').trim() && e.from && (e.now || e.to), 'edu' + i));
   }
   if (st === 4) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); need((r.freeTime || '').trim(), 'freeTime'); if (r.g === 'm') need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); need(r.ph_full, 'ph_full'); need(r.ph_face, 'ph_face'); }
@@ -509,7 +509,7 @@ function regV() {
     ${!sapYes ? `<div class="grid2">${inp('school', T('schoolT'), 'text', '', true, 100)}${inp('schoolYear', T('schoolY'), 'number', '2015', true, 4)}</div>` : lycDone ? inp('schoolYear', T('lycY'), 'number', '2015', true, 4) : reg.sapatDone ? `<div class="grid2">${inp('school', T('schoolDoneT'), 'text', '', true, 100)}${inp('schoolYear', T('schoolY'), 'number', '2015', true, 4)}</div>` : ''}
     ${eduListV()}
     ${C('workSt', 'work', false, 'workSt', true)}
-    ${[0, 2, 3].includes(optIdx('work', reg.workSt)) ? `<div class="grid2">${inp('workPlace', T('workPlace'), 'text', '', true, 100)}${inp('job', T('jobT'), 'text', '', true, 80)}</div>` : ''}`;
+    ${[0, 2, 3].includes(optIdx('work', reg.workSt)) ? `<div class="grid2">${inp('workPlace', T('workPlace'), 'text', '', true, 100)}${inp('job', T('jobT') + ` <span class="mini muted">(${T('optional')})</span>`, 'text', '', false, 80)}</div>` : ''}`;
   if (s === 4) body = `${C('marital', reg.g === 'f' ? 'maritalF' : 'maritalM', false, 'marital', true)}${C('kids', 'yesno', false, 'kids', true)}
     ${optIdx('yesno', reg.kids) === 1 ? ta('kidsInfo', T('kidsInfo'), true) : ''}
     ${ta('about', T('aboutT'), true, 1500, T('aboutPh'))}
