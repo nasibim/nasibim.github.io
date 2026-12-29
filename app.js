@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261229d';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261229d';
-import { I } from './i18n.js?v=20261229d';
+import * as fb from './fb.js?v=20261229e';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261229e';
+import { I } from './i18n.js?v=20261229e';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -1032,7 +1032,7 @@ function scorePair(m, f) {
   else sc += 5;
   // Хиджаб: пожелание брата и ответ сестры
   const ph = optIdx('pHijabO', a.pHijab), hj = optIdx('hijabO', b.hijab);
-  if (ph === 0 && hj === 2) { sc -= 10; warn.push('Он хочет жену в хиджабе, она пока не носит'); }
+  if (ph === 0 && hj === 2) { sc -= 10; warn.push('Он хочет жену в хиджабе, она не собирается носить'); }
   else if (ph === 1 && hj === 0) { sc -= 10; warn.push('Он хочет жену без хиджаба, она носит хиджаб'); }
   else if (ph === 0 && hj === 0) why.push('Он хочет жену в хиджабе — она носит');
   // Работа жены после никаха
