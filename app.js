@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261228b';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261228b';
-import { I } from './i18n.js?v=20261228b';
+import * as fb from './fb.js?v=20261228c';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261228c';
+import { I } from './i18n.js?v=20261228c';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -99,7 +99,7 @@ function go(v) { view = v; openId = null; if (noteUnsub) { noteUnsub(); noteUnsu
 function setLang(l) { LANG = l; try { localStorage.setItem('nasibim_lang', l); } catch (e) {} if (view === 'reg') localizeReg(); render(); }
 // Ответы с вариантами хранятся текстом на языке сайта. При смене языка переводим их,
 // чтобы выбранные варианты не терялись и не смешивались языки.
-const OPT_FIELDS = { langs: 'langsO', move: 'moveO', interNat: 'interNatO', eduLevel: 'edu', workSt: 'work', kids: 'yesno', prayer: 'prayerO', quran: 'quranO', hijab: 'hijabO', sohbet: 'sohbetO', mosque: 'mosqueO', sapat: 'sapatO', commYes: 'commO', smoke: 'smokeO', pPrev: 'pPrevO', when: 'whenO' };
+const OPT_FIELDS = { langs: 'langsO', move: 'moveO', interNat: 'interNatO', eduLevel: 'edu', workSt: 'work', kids: 'yesno', prayer: 'prayerO', quran: 'quranO', hijab: 'hijabO', sohbet: 'sohbetO', mosque: 'mosqueO', sapat: 'sapatO', commYes: 'commO', smoke: 'smokeO', pPrev: 'pPrevO', when: 'whenO', pHijab: 'pHijabO', wifeWork: 'wifeWorkO', workAfter: 'workAfterO' };
 function localizeReg() {
   const tr = (key, v) => { const i = optIdx(key, v); return i >= 0 ? T(key)[i] : v; };
   for (const [f, key] of Object.entries(OPT_FIELDS)) {
@@ -428,11 +428,11 @@ function missingFor(st) {
     need(r.eduLevel, 'eduLevel'); need(r.sapat, 'sapat'); if ([0, 1].includes(optIdx('sapatO', r.sapat))) need(r.sapatName, 'sapatName'); need((r.school || '').trim(), 'school'); need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt'); if ([0, 2, 3].includes(optIdx('work', r.workSt))) { need((r.workPlace || '').trim(), 'workPlace'); need((r.job || '').trim(), 'job'); }
     (r.eduList || []).forEach((e, i) => need(e.type && (e.name || '').trim() && (e.major || '').trim() && e.from && (e.now || e.to), 'edu' + i));
   }
-  if (st === 4) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); if (r.g === 'm') need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); need(r.ph_full, 'ph_full'); need(r.ph_face, 'ph_face'); }
+  if (st === 4) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); need((r.freeTime || '').trim(), 'freeTime'); if (r.g === 'm') need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); need(r.ph_full, 'ph_full'); need(r.ph_face, 'ph_face'); }
   if (st === 5) { 
     need(r.prayer, 'prayer'); if (r.g === 'm') need(r.mosque, 'mosque'); need(r.quran, 'quran'); if (r.g === 'f') need(r.hijab, 'hijab'); need(r.sohbet, 'sohbet');
     need((r.faithDaily || '').trim(), 'faithDaily'); need((r.faithValues || '').trim(), 'faithValues'); need(r.commYes, 'commYes'); if (optIdx('commO', r.commYes) === 0) need((r.community || '').trim(), 'community'); }
-  if (st === 6) { need(r.pYearFrom && r.pYearTo, 'pYear'); need(r.pPrev, 'pPrev'); need(r.when, 'when'); ['want', 'pNo', 'pBehav', 'familyExp'].forEach(k => need((r[k] || '').trim(), k)); need(r.agree, 'agree'); }
+  if (st === 6) { need(r.pYearFrom && r.pYearTo, 'pYear'); need(r.pPrev, 'pPrev'); need(r.when, 'when'); if (r.g === 'm') { need(r.pHijab, 'pHijab'); need(r.wifeWork, 'wifeWork'); } else need(r.workAfter, 'workAfter'); ['want', 'pNo', 'pBehav', 'familyExp'].forEach(k => need((r[k] || '').trim(), k)); need(r.agree, 'agree'); }
 
   return m;
 }
@@ -494,6 +494,7 @@ function regV() {
     ${optIdx('yesno', reg.kids) === 1 ? ta('kidsInfo', T('kidsInfo'), true) : ''}
     ${ta('about', T('aboutT'), true, 1500, T('aboutPh'))}
     ${inp('hobbies', T('hobbies'), 'text', '', true, 200)}
+    ${ta('freeTime', T('freeTime'), true, 500)}
     ${reg.g === 'm' ? C('smoke', 'smokeO', false, 'smoke', true) : ''}
     ${ta('health', T('health'), true, 800, T('noneHint'))}
     ${photosV()}`;
@@ -501,6 +502,7 @@ function regV() {
     ${ta('faithDaily', T('faithDaily'), true)}${ta('faithValues', T('faithValues'), true)}${C('commYes', 'commO', false, 'commQ', true)}${optIdx('commO', reg.commYes) === 0 ? inp('community', T('commWhich'), 'text', '', true, 120) : ''}`;
   if (s === 6) body = `${pYearV()}
     ${C('pPrev', 'pPrevO', false, 'pPrev', true)}${C('when', 'whenO', false, 'when', true)}
+    ${reg.g === 'm' ? C('pHijab', 'pHijabO', false, 'pHijab', true) + C('wifeWork', 'wifeWorkO', false, 'wifeWork', true) : C('workAfter', 'workAfterO', false, 'workAfter', true)}
     ${ta('want', T('wantT'), true, 1500)}${ta('pNo', T('pNo'), true)}${ta('pBehav', T('pBehav'), true)}${ta('familyExp', T('familyExp'), true)}
     <div class="agree fld${M('agree')}"><h4>${T('agreeH')}</h4>${T('agreeP').map(p => `<p>${p}</p>`).join('')}
       <label class="agree-c"><input type="checkbox" ${reg.agree ? 'checked' : ''} onchange="A.reg('agree',this.checked)"> ${T('agreeC')}</label></div>`;
@@ -708,10 +710,10 @@ async function submitReg() {
     ['Учёба после школы', (r.eduList || []).map(eduLine).join('; ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Вес', r.weight ? r.weight + ' кг' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Намаз в мечети', r.g === 'm' ? r.mosque : ''], ['Сохбет / талим, лекции, книги', r.sohbet], ['Джамаат / община', r.community || r.commYes],
-    ['Хобби', r.hobbies], ['Курит / алкоголь', r.g === 'm' ? r.smoke : ''], ['Здоровье', r.health],
+    ['Хобби', r.hobbies], ['Свободное время', r.freeTime], ['Курит / алкоголь', r.g === 'm' ? r.smoke : ''], ['Здоровье', r.health],
     ['Был(а) в браке / с детьми — рассмотрит?', r.pPrev], ['Неприемлемо', r.pNo], ['Поведение', r.pBehav], ['Ожидания от семьи', r.familyExp],
     ['Год рождения супруга(и)', (r.pYearFrom || r.pYearTo) ? `${r.pYearFrom || '?'}–${r.pYearTo || '?'} (возраст ${r.pAgeMin || '?'}–${r.pAgeMax || '?'})` : ''], ['Где жить', r.loc], ['Образование супруга(и)', r.pEdu],
-    ['Важно', j(r.imp)], ['Когда никах', r.when], ['Язык анкеты', LANG.toUpperCase()]
+    ['Важно', j(r.imp)], ['Когда никах', r.when], ['Хиджаб у будущей жены', r.g === 'm' ? r.pHijab : ''], ['Может ли жена работать', r.g === 'm' ? r.wifeWork : ''], ['Работа после замужества', r.g === 'f' ? r.workAfter : ''], ['Язык анкеты', LANG.toUpperCase()]
   ].filter(x => x[1]).map(([k, v]) => ({ k, v: String(v) }));
   const form = JSON.parse(JSON.stringify(r)); delete form.g;
   const data = {
@@ -998,6 +1000,15 @@ function scorePair(m, f) {
   const wa = optIdx('whenO', a.when), wb = optIdx('whenO', b.when);
   if (wa >= 0 && wb >= 0) { const d = Math.abs(wa - wb); sc += d === 0 ? 10 : d === 1 ? 5 : 0; if (d === 0) why.push('Одинаковые планы по срокам никаха'); if (d === 2) warn.push('Разные сроки никаха'); }
   else sc += 5;
+  // Хиджаб: пожелание брата и ответ сестры
+  const ph = optIdx('pHijabO', a.pHijab), hj = optIdx('hijabO', b.hijab);
+  if (ph === 0 && hj === 2) { sc -= 10; warn.push('Он хочет жену в хиджабе, она пока не носит'); }
+  else if (ph === 1 && hj === 0) { sc -= 10; warn.push('Он хочет жену без хиджаба, она носит хиджаб'); }
+  else if (ph === 0 && hj === 0) why.push('Он хочет жену в хиджабе — она носит');
+  // Работа жены после никаха
+  const ww = optIdx('wifeWorkO', a.wifeWork), wf = optIdx('workAfterO', b.workAfter);
+  if ((ww === 1 && wf === 0) || (ww === 2 && wf === 1)) { sc -= 10; warn.push(ww === 1 ? 'Он хочет, чтобы жена была дома, она хочет работать' : 'Он хочет, чтобы жена работала, она не хочет'); }
+  else if (ww >= 0 && wf >= 0 && (ww === 0 || (ww === 1 && wf === 1) || (ww === 2 && wf === 0))) why.push('Совпадают взгляды на работу жены');
   // Курение / алкоголь
   const sa = optIdx('smokeO', a.smoke), sb = optIdx('smokeO', b.smoke);
   if (sa >= 0 && sb >= 0 && sa !== sb && (sa === 0 || sb === 0)) { sc -= 10; warn.push('Один не курит и не пьёт, другой — да или иногда'); }
