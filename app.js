@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20261230a';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20261230a';
-import { I } from './i18n.js?v=20261230a';
+import * as fb from './fb.js?v=20270102a';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20270102a';
+import { I } from './i18n.js?v=20270102a';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -99,7 +99,7 @@ function go(v) { view = v; openId = null; if (noteUnsub) { noteUnsub(); noteUnsu
 function setLang(l) { LANG = l; try { localStorage.setItem('nasibim_lang', l); } catch (e) {} if (view === 'reg') localizeReg(); render(); }
 // Ответы с вариантами хранятся текстом на языке сайта. При смене языка переводим их,
 // чтобы выбранные варианты не терялись и не смешивались языки.
-const OPT_FIELDS = { langs: 'langsO', move: 'moveO', interNat: 'interNatO', eduLevel: 'edu', workSt: 'work', kids: 'yesno', prayer: 'prayerO', quran: 'quranO', hijab: 'hijabO', sohbet: 'sohbetO', mosque: 'mosqueO', sapat: 'sapatO', sapatDone: 'sapatDoneO', commYes: 'commO', smoke: 'smokeO', pPrev: 'pPrevO', when: 'whenO', pHijab: 'pHijabO', secondWife: 'secondWifeO', wifeWork: 'wifeWorkO', workAfter: 'workAfterO' };
+const OPT_FIELDS = { langs: 'langsO', move: 'moveO', interNat: 'interNatO', eduLevel: 'edu', workSt: 'work', kids: 'yesno', prayer: 'prayerO', quran: 'quranO', hijab: 'hijabO', sohbet: 'sohbetO', mosque: 'mosqueO', sapat: 'sapatO', sapatDone: 'sapatDoneO', commYes: 'commO', smoke: 'smokeO', pPrev: 'pPrevO', when: 'whenO', pHijab: 'pHijabO', secondWife: 'secondWifeO', games: 'gamesO', wifeWork: 'wifeWorkO', workAfter: 'workAfterO' };
 function localizeReg() {
   const tr = (key, v) => { const i = optIdx(key, v); return i >= 0 ? T(key)[i] : v; };
   for (const [f, key] of Object.entries(OPT_FIELDS)) {
@@ -446,7 +446,7 @@ function missingFor(st) {
     need(r.eduLevel, 'eduLevel'); need(r.sapat, 'sapat'); const sp = optIdx('sapatO', r.sapat) === 0; if (sp) { need(r.sapatName, 'sapatName'); need(r.sapatDone, 'sapatDone'); } const lyc = sp && optIdx('sapatDoneO', r.sapatDone) === 0; if (!sp || (r.sapatDone && !lyc)) need((r.school || '').trim(), 'school'); if (!sp || r.sapatDone) need(r.schoolYear, 'schoolYear'); need(r.workSt, 'workSt'); if ([0, 2, 3].includes(optIdx('work', r.workSt))) need((r.workPlace || '').trim(), 'workPlace');
     (r.eduList || []).forEach((e, i) => need(e.type && (e.name || '').trim() && (e.major || '').trim() && e.from && (e.now || e.to), 'edu' + i));
   }
-  if (st === 4) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); need((r.freeTime || '').trim(), 'freeTime'); if (r.g === 'm') need(r.smoke, 'smoke'); need((r.health || '').trim(), 'health'); need(r.ph_full, 'ph_full'); need(r.ph_face, 'ph_face'); }
+  if (st === 4) { need(r.marital, 'marital'); need(r.kids, 'kids'); if (optIdx('yesno', r.kids) === 1) need((r.kidsInfo || '').trim(), 'kidsInfo'); need((r.about || '').trim(), 'about'); need((r.hobbies || '').trim(), 'hobbies'); need((r.freeTime || '').trim(), 'freeTime'); if (r.g === 'm') { need(r.smoke, 'smoke'); need(r.games, 'games'); } need((r.health || '').trim(), 'health'); need(r.ph_full, 'ph_full'); need(r.ph_face, 'ph_face'); }
   if (st === 5) { 
     need(r.prayer, 'prayer'); if (r.g === 'm') need(r.mosque, 'mosque'); need(r.quran, 'quran'); if (r.g === 'f') need(r.hijab, 'hijab'); need(r.sohbet, 'sohbet');
     need((r.faithDaily || '').trim(), 'faithDaily'); need((r.faithValues || '').trim(), 'faithValues'); need(r.commYes, 'commYes'); if (optIdx('commO', r.commYes) === 0) need((r.community || '').trim(), 'community'); }
@@ -515,7 +515,7 @@ function regV() {
     ${ta('about', T('aboutT'), true, 1500, T('aboutPh'))}
     ${inp('hobbies', T('hobbies'), 'text', '', true, 200)}
     ${ta('freeTime', T('freeTime'), true, 500)}
-    ${reg.g === 'm' ? C('smoke', 'smokeO', false, 'smoke', true) : ''}
+    ${reg.g === 'm' ? C('smoke', 'smokeO', false, 'smoke', true) + C('games', 'gamesO', false, 'games', true) : ''}
     ${ta('health', T('health'), true, 800, T('noneHint'))}
     ${photosV()}`;
   if (s === 5) body = `${C('prayer', 'prayerO', false, 'prayer', true)}${reg.g === 'm' ? C('mosque', 'mosqueO', false, 'mosque', true) : ''}${C('quran', 'quranO', false, 'quran', true)}${reg.g === 'f' ? C('hijab', 'hijabO', false, 'hijab', true) : ''}${C('sohbet', 'sohbetO', false, 'sohbet', true)}
@@ -730,7 +730,7 @@ async function submitReg() {
     ['Учёба после школы', (r.eduList || []).map(eduLine).join('; ')], ['Где работает', r.workPlace], ['Рост', r.height ? r.height + ' см' : ''], ['Вес', r.weight ? r.weight + ' кг' : ''], ['Национальность', r.nation], ['Языки', [j((r.langs || []).filter(x => optIdx('langsO', x) !== LANG_OTHER)), r.langsOther].filter(Boolean).join(', ')],
     ['Другая национальность', r.interNat], ['Дети', r.kids], ['О детях', r.kidsInfo],
     ['Вера в жизни', r.faithDaily], ['Религиозные ценности', r.faithValues], ['Намаз в мечети', r.g === 'm' ? r.mosque : ''], ['Сохбет / талим, лекции, книги', r.sohbet], ['Джамаат / община', r.community || r.commYes],
-    ['Хобби', r.hobbies], ['Свободное время', r.freeTime], ['Курит / алкоголь', r.g === 'm' ? r.smoke : ''], ['Здоровье', r.health],
+    ['Хобби', r.hobbies], ['Свободное время', r.freeTime], ['Курит / алкоголь', r.g === 'm' ? r.smoke : ''], ['Компьютерные игры', r.g === 'm' ? r.games : ''], ['Здоровье', r.health],
     ['Был(а) в браке / с детьми — рассмотрит?', r.pPrev], ['Неприемлемо', r.pNo], ['Поведение', r.pBehav], ['Ожидания от семьи', r.familyExp],
     ['Год рождения супруга(и)', (r.pYearFrom || r.pYearTo) ? `${r.pYearFrom || '?'}–${r.pYearTo || '?'} (возраст ${r.pAgeMin || '?'}–${r.pAgeMax || '?'})` : ''], ['Где жить', r.loc], ['Образование супруга(и)', r.pEdu],
     ['Важно', j(r.imp)], ['Когда никах', r.when], ['Хиджаб у будущей жены', r.g === 'm' ? r.pHijab : ''], ['Может ли жена работать', r.g === 'm' ? r.wifeWork : ''], ['Вторая жена в будущем', r.g === 'm' ? r.secondWife : ''], ['Работа после замужества', r.g === 'f' ? r.workAfter : ''], ['Язык анкеты', LANG.toUpperCase()]
