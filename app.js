@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20270102e';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20270102e';
-import { I } from './i18n.js?v=20270102e';
+import * as fb from './fb.js?v=20270102f';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20270102f';
+import { I } from './i18n.js?v=20270102f';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -1405,6 +1405,14 @@ window.A = {
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Полоска «Нет интернета»
+function netState() {
+  const off = !navigator.onLine, el = $('#offline');
+  el.textContent = off ? T('offlineMsg') : ''; el.classList.toggle('show', off);
+}
+addEventListener('offline', netState);
+addEventListener('online', () => { netState(); toast(T('onlineMsg')); });
+netState();
 function a2hsShow() {
   const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /android/i.test(ua);
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;

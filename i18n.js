@@ -68,7 +68,7 @@ export const I = {
   verifySent:'E-postanızı doğrulamak için size bir bağlantı gönderdik.',
   termsText:'Bu metin hazırlanıyor. Burada üyelik kuralları, kişisel verilerin nasıl saklandığı ve kimlerin görebildiği yazılacak.',
   booksT:'Aile üzerine kitaplar',booksP:'Evlenmek isteyenler ve evli olanlar için kitaplar.',all:'Tümü',pre:'Nikahtan önce',married:'Evli olanlar',forAll:'Herkes için',soon:'Yakında ekleyeceğiz',buy:'Nereden alınır →',
-  homeShort:'Ana sayfa',cabShort:'Hesabım',semTab:'Seminerler',artTab:'Yazılar',artT:'Yazılar',read:'Oku',more:'Ayrıntılar',semWhere:'Yer',semWhen:'Tarih',semT:'Aile ve nikah üzerine seminerler',semP:'İslam’da nikahın anlamı, eş seçimi, haklar ve sorumluluklar, aile hayatı. Herkese açıktır.',speakers:'Konuşmacılar',
+  homeShort:'Ana sayfa',offlineMsg:'İnternet yok. Değişiklikler kaydedilecek ve bağlantı gelince gönderilecek.',onlineMsg:'Bağlantı geri geldi — her şey senkronize edildi',cabShort:'Hesabım',semTab:'Seminerler',artTab:'Yazılar',artT:'Yazılar',read:'Oku',more:'Ayrıntılar',semWhere:'Yer',semWhen:'Tarih',semT:'Aile ve nikah üzerine seminerler',semP:'İslam’da nikahın anlamı, eş seçimi, haklar ve sorumluluklar, aile hayatı. Herkese açıktır.',speakers:'Konuşmacılar',
   semSign:'Kayıt ol',semName:'Adınız',semContact:'Telefon veya e-posta',cancel:'İptal',semDone:'Kaydınız alındı! Ekip tarihi bildirecek',dateTBA:'Tarih belirlenecek'
  },
  ru:{
@@ -139,7 +139,7 @@ export const I = {
   verifySent:'Мы отправили вам письмо, чтобы подтвердить email.',
   termsText:'Текст готовится. Здесь будут правила платформы, как хранятся личные данные и кто их видит.',
   booksT:'Книги о семье',booksP:'Книги для тех, кто хочет создать семью, и для тех, кто уже в браке.',all:'Все',pre:'Перед никахом',married:'Уже в браке',forAll:'Для всех',soon:'Скоро добавим',buy:'Где купить →',
-  homeShort:'Главная',cabShort:'Кабинет',semTab:'Семинары',artTab:'Статьи',artT:'Статьи',read:'Прочитать',more:'Подробнее',semWhere:'Где',semWhen:'Когда',semT:'Семинары о семье и никахе',semP:'Значение никаха в Исламе, выбор супруга, права и обязанности, жизнь в семье. Открыты для всех.',speakers:'Спикеры',
+  homeShort:'Главная',offlineMsg:'Нет интернета. Изменения сохранятся и отправятся, когда связь вернётся.',onlineMsg:'Связь восстановлена — всё синхронизировано',cabShort:'Кабинет',semTab:'Семинары',artTab:'Статьи',artT:'Статьи',read:'Прочитать',more:'Подробнее',semWhere:'Где',semWhen:'Когда',semT:'Семинары о семье и никахе',semP:'Значение никаха в Исламе, выбор супруга, права и обязанности, жизнь в семье. Открыты для всех.',speakers:'Спикеры',
   semSign:'Записаться',semName:'Ваше имя',semContact:'Телефон или email',cancel:'Отмена',semDone:'Вы записаны! Команда сообщит дату',dateTBA:'Дата уточняется'
  },
  ky:{
@@ -210,7 +210,7 @@ export const I = {
   verifySent:'Email дарегиңизди ырастоо үчүн кат жөнөттүк.',
   termsText:'Текст даярдалып жатат. Бул жерде платформанын эрежелери, жеке маалыматтар кантип сакталары жана аларды ким көрөрү жазылат.',
   booksT:'Үй-бүлө жөнүндө китептер',booksP:'Үй-бүлө курууну каалагандар жана үй-бүлөлүүлөр үчүн китептер.',all:'Баары',pre:'Никеге чейин',married:'Үй-бүлөлүүлөр',forAll:'Баары үчүн',soon:'Жакында кошобуз',buy:'Кайдан сатып алса болот →',
-  homeShort:'Башкы',cabShort:'Кабинет',semTab:'Семинарлар',artTab:'Макалалар',artT:'Макалалар',read:'Окуу',more:'Кененирээк',semWhere:'Кайда',semWhen:'Качан',semT:'Үй-бүлө жана нике боюнча семинарлар',semP:'Исламдагы никенин мааниси, жар тандоо, укуктар жана милдеттер, үй-бүлөлүк жашоо. Баарына ачык.',speakers:'Спикерлер',
+  homeShort:'Башкы',offlineMsg:'Интернет жок. Өзгөртүүлөр сакталып, байланыш калыбына келгенде жөнөтүлөт.',onlineMsg:'Байланыш калыбына келди — баары синхрондолду',cabShort:'Кабинет',semTab:'Семинарлар',artTab:'Макалалар',artT:'Макалалар',read:'Окуу',more:'Кененирээк',semWhere:'Кайда',semWhen:'Качан',semT:'Үй-бүлө жана нике боюнча семинарлар',semP:'Исламдагы никенин мааниси, жар тандоо, укуктар жана милдеттер, үй-бүлөлүк жашоо. Баарына ачык.',speakers:'Спикерлер',
   semSign:'Катталуу',semName:'Атыңыз',semContact:'Телефон же email',cancel:'Жокко чыгаруу',semDone:'Катталдыңыз! Команда датасын билдирет',dateTBA:'Датасы такталат'
  }
 };

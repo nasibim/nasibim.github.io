@@ -5,7 +5,7 @@ import {
   onAuthStateChanged, sendPasswordResetEmail, sendEmailVerification
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import {
-  getFirestore, doc, collection, getDoc, setDoc, updateDoc, addDoc, deleteDoc,
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore, doc, collection, getDoc, setDoc, updateDoc, addDoc, deleteDoc,
   onSnapshot, query, where, serverTimestamp, writeBatch, getDocs
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
@@ -15,7 +15,9 @@ export function init(config) {
   cfg = config;
   app = initializeApp(config);
   auth = getAuth(app);
-  db = getFirestore(app);
+  // Офлайн-режим: данные хранятся на телефоне, записи без интернета отправятся, когда связь вернётся
+  try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+  catch (e) { db = getFirestore(app); }
 }
 
 // ---------- Вход ----------
@@ -55,10 +57,13 @@ const withId = (s) => ({ id: s.id, ...s.data() });
 
 export const now = () => serverTimestamp();
 export const get = async (path) => { const s = await getDoc(ref(path)); return s.exists() ? withId(s) : null; };
-export const set = (path, data, merge = false) => setDoc(ref(path), data, { merge });
-export const update = (path, data) => updateDoc(ref(path), data);
-export const add = (path, data) => addDoc(col(path), data).then(r => r.id);
-export const remove = (path) => deleteDoc(ref(path));
+// Без интернета запись сразу применяется локально, но ответ сервера придёт только после
+// восстановления связи. Чтобы сайт не «зависал», в офлайне не ждём сервер.
+const w = (p) => { if (navigator.onLine) return p; p.catch(e => console.error('offline write failed', e)); return Promise.resolve(); };
+export const set = (path, data, merge = false) => w(setDoc(ref(path), data, { merge }));
+export const update = (path, data) => w(updateDoc(ref(path), data));
+export const add = (path, data) => { const r = doc(col(path)); return w(setDoc(r, data)).then(() => r.id); };
+export const remove = (path) => w(deleteDoc(ref(path)));
 export const newId = (path) => doc(col(path)).id;
 
 // Несколько записей одной операцией: [{op:'set'|'update'|'delete', path, data}]
@@ -69,7 +74,7 @@ export async function batch(ops) {
     else if (o.op === 'update') b.update(ref(o.path), o.data);
     else if (o.op === 'delete') b.delete(ref(o.path));
   }
-  await b.commit();
+  await w(b.commit());
 }
 
 // Подписки: возвращают функцию отписки

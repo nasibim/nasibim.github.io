@@ -307,3 +307,5 @@ header .pill-out:hover{background:var(--gold);color:var(--em2)}
   body.has-tabs .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 }
 body{background-image:none}
+.offline{display:none;position:fixed;top:0;left:0;right:0;z-index:40;background:#7a4b2a;color:#fff;font-size:13px;text-align:center;padding:7px 12px}
+.offline.show{display:block}
