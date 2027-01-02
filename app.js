@@ -1,7 +1,7 @@
 // Nasibim — основное приложение
-import * as fb from './fb.js?v=20270102b';
-import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20270102b';
-import { I } from './i18n.js?v=20270102b';
+import * as fb from './fb.js?v=20270102d';
+import { firebaseConfig, CONTACT_EMAIL } from './firebase-config.js?v=20270102d';
+import { I } from './i18n.js?v=20270102d';
 
 // ================= Язык =================
 let LANG = 'ru';
@@ -38,8 +38,8 @@ function softRender() {
 }
 document.addEventListener('focusout', () => { if (pendingRender) { pendingRender = false; setTimeout(render, 0); } });
 
-const LOGO = `<svg viewBox="0 0 40 44" fill="none" stroke-linecap="round" stroke-width="2"><path d="M6 41V19Q6 6 20 2Q34 6 34 19V41" stroke="#8b5e3c"/><circle cx="16" cy="27" r="7.5" stroke="#b88a3e"/><circle cx="24" cy="27" r="7.5" stroke="#8b5e3c"/></svg>`;
-const MEDAL = `<svg class="medal-bg" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#d9c19a" stroke-width="1"><rect x="45" y="45" width="110" height="110"/><rect x="45" y="45" width="110" height="110" transform="rotate(45 100 100)"/><circle cx="100" cy="100" r="92" stroke-dasharray="2 5"/><circle cx="100" cy="100" r="62" fill="#fffcf7" stroke="#e7d9c5"/></g></svg>`;
+const LOGO = `<svg viewBox="0 0 40 44" fill="none" stroke-linecap="round" stroke-width="2"><path d="M6 41V19Q6 6 20 2Q34 6 34 19V41" stroke="#1f4d43"/><circle cx="16" cy="27" r="7.5" stroke="#c9a24e"/><circle cx="24" cy="27" r="7.5" stroke="#1f4d43"/></svg>`;
+const MEDAL = `<svg class="medal-bg" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#d6c493" stroke-width="1"><rect x="45" y="45" width="110" height="110"/><rect x="45" y="45" width="110" height="110" transform="rotate(45 100 100)"/><circle cx="100" cy="100" r="92" stroke-dasharray="2 5"/><circle cx="100" cy="100" r="62" fill="#fffdf8" stroke="#e1dccd"/></g></svg>`;
 const ICONS = {
   lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`,
   eye: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/></svg>`,
@@ -121,6 +121,16 @@ function render() {
     ['home', T('home')], ['sem', T('sem')], ['arts', T('artTab')], ['books', T('books')],
     ['contact', T('contacts')], isCand ? ['cab', T('cab')] : ['clogin', T('clogin')], ...(isCand ? [] : [['login', T('tlogin')]])
   ].map(([v, t]) => `<a onclick="A.go('${v}')" class="${view === v ? 'on' : ''}">${t}</a>`).join('') : '';
+  const IC = {
+    home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    sem: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/><path d="M22 9v6"/>',
+    arts: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h7M9 8h3"/>',
+    books: '<path d="M4 5c3-1 6-1 8 1v14c-2-2-5-2-8-1z"/><path d="M20 5c-3-1-6-1-8 1v14c2-2 5-2 8-1z"/>',
+    cab: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>' };
+  const cabV = isCand ? 'cab' : 'clogin';
+  $('#tabbar').innerHTML = pub ? [['home', T('homeShort')], ['sem', T('semTab')], ['arts', T('artTab')], ['books', T('books')], [cabV, isCand ? T('cab') : T('cabShort')]]
+    .map(([v, t]) => `<a onclick="A.go('${v}')" class="${view === v || (v === 'clogin' && ['clogin', 'signup', 'reg'].includes(view)) || (v === 'arts' && view === 'art') ? 'on' : ''}"><svg viewBox="0 0 24 24">${IC[v === 'clogin' ? 'cab' : v]}</svg>${t}</a>`).join('') : '';
+  document.body.classList.toggle('has-tabs', pub);
   $('#authbox').innerHTML = (pub && !S.user) ? `<button class="btn small pill-out" onclick="A.go('clogin')">${T('signin')}</button>` : '';
   $('#who').innerHTML = team ? `${esc(S.me.name)} · команда <button class="btn small ghost" onclick="A.logout()">Выйти</button>`
     : isCand ? `<button class="btn small ghost" onclick="A.logout()">${T('logout')}</button>` : '';
@@ -802,7 +812,7 @@ async function semSignup(id) {
 const BOOK_FOR = () => ({ pre: T('pre'), married: T('married'), all: T('forAll') });
 function coverHTML(b, edit) {
   const src = b.img || b.cover;
-  const inner = src ? `<img src="${esc(src)}" alt="${esc(b.title)}" loading="lazy">` : `<div class="ph" style="background:${esc(b.color || '#8b5e3c')}"><span>${esc(b.title)}</span><small>${esc(b.author)}</small></div>`;
+  const inner = src ? `<img src="${esc(src)}" alt="${esc(b.title)}" loading="lazy">` : `<div class="ph" style="background:${esc(b.color || '#1f4d43')}"><span>${esc(b.title)}</span><small>${esc(b.author)}</small></div>`;
   return `<div class="cwrap"><div class="cover">${inner}</div>${edit ? `<label class="upl">${src ? 'Сменить' : 'Загрузить'} фото<input type="file" accept="image/*" style="display:none" onchange="A.setCover('${b.id}',this)"></label>` : ''}</div>`;
 }
 function bookRow(b, edit) {
@@ -1250,7 +1260,7 @@ function booksTeamV() {
     <p class="mini muted" style="margin:10px 0 0">Обложку можно загрузить фото с телефона — кнопка под каждой книгой.</p></div>
   <div class="books">${sortBooks(S.books).map(b => bookRow(b, true)).join('')}</div>`;
 }
-const COLORS = ['#8b5e3c', '#8a5a2b', '#7a5c42', '#7a4a3a', '#6b6a3a'];
+const COLORS = ['#1f4d43', '#8a5a2b', '#7a5c42', '#7a4a3a', '#6b6a3a'];
 async function addBook() {
   const v = id => $('#' + id).value.trim(), title = v('b_title'), author = v('b_author');
   if (!title || !author) return toast('Укажите название и автора');
